@@ -40,6 +40,13 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 @keyframes bump{50%{transform:scale(1.15)}}
 #quest{background:rgba(43,33,24,.82);color:#fff;border-radius:999px;padding:7px 16px;font-weight:600;font-size:16px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
 #quest b{color:var(--cheese)}
+.pig{display:inline-block;width:70px;height:12px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden;flex:none}.pig i{display:block;height:100%;background:#ff8fb8;border-radius:8px}
+#mathBtn{position:fixed;left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:5;background:#fff;border:4px solid var(--cheese);border-radius:22px;padding:8px 12px;font-size:30px;display:flex;flex-direction:column;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:wig 1.2s infinite}
+#mathBtn b{font-size:14px}@keyframes wig{0%,100%{transform:translateY(-50%) rotate(0)}50%{transform:translateY(-50%) rotate(-5deg) scale(1.06)}}
+.big2{font-size:24px;color:#e8453c}.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;background:#fff6d6;border-radius:16px;padding:8px;margin:6px 0}.tray.give{background:none}
+.tray .cash{flex:0 0 auto;width:auto;margin:0;padding:0 8px}.cash{min-width:60px;min-height:46px;border-radius:10px;background:#7ad66d;border:3px solid #23803a;font-weight:700;font-size:18px;color:#123d1c}.cash.coin{min-width:52px;border-radius:50%;background:#ffd35c;border-color:#c9951a}
+.fzw{display:flex;justify-content:center}.fz path{cursor:pointer}.mmsg{background:#ffe1dc;border-radius:14px;padding:8px;font-weight:600}
+.seg{display:flex;gap:6px;margin:6px 0}.seg button{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}.seg button.on{background:var(--cheese)}
 .up.town .ic{font-size:34px}
 #designBar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#fff;border-radius:22px;padding:8px 8px 8px 18px;font-size:clamp(16px,4vw,22px);box-shadow:0 6px 0 rgba(0,0,0,.18);border:4px solid var(--cheese);z-index:6;white-space:nowrap}
 #designBar button{background:var(--green);color:#fff;font-weight:700;font-size:20px;border-radius:16px;padding:10px 18px;min-height:48px;box-shadow:0 4px 0 #23803a}
@@ -57,7 +64,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .bar{height:12px;border-radius:6px;background:#e4dccb;overflow:hidden;margin:5px 0 2px}.bar i{display:block;height:100%;background:var(--green)}
 .stars{font-size:20px;white-space:nowrap}
 .st i{font-style:normal;color:#d9cfb8}.st i.f{color:#e8a200}.st i.h{background:linear-gradient(90deg,#e8a200 50%,#d9cfb8 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
-@media (max-width:640px){#rate .st{display:none}.q{flex-wrap:nowrap}#quest{max-width:calc(100vw - 120px)}}
+@media (max-width:640px){.pig{width:44px}.big2{font-size:21px}#rate .st{display:none}.q{flex-wrap:nowrap}#quest{max-width:calc(100vw - 120px)}}
 .opt.lk{opacity:.55}
 #quest.rush{background:#e8453c;animation:bump .6s infinite alternate}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
@@ -123,12 +130,13 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 </div>
 
 <div id="designBar" class="hide"><b>🛠️ Drag things to move them!</b><button id="bDesignDone">Done ✓</button></div>
+<button id="mathBtn" class="hide" aria-label="Maths bonus"></button>
 <div id="tip" class="hide"></div>
 <div id="toast"></div>
 
 <div id="modal" class="ov hide"><div class="card" id="mcard"></div></div>
 
-<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><div class="small ver"></div></div></div>
+<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><div id="pMath"></div><div class="small ver"></div></div></div>
 
 <div id="title" class="ov" style="background:rgba(255,248,234,.55)"><div class="card">
   <canvas id="logo" width="420" height="230"></canvas>
@@ -143,14 +151,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='1.6'; // bump on every republish
+const GAME_VERSION='1.7'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
-const SAVE_KEY='pizzapals.save',SAVE_V=6;
-const DEF={v:6,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const SAVE_KEY='pizzapals.save',SAVE_V=7;
+const DEF={v:7,math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -175,6 +183,8 @@ function migrate(d){
   // v4 -> v5 adds the shop layout (checked again once the shop is built)
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
+  // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -694,6 +704,7 @@ function update(dt){
     else if(c.state==='leave'){if(followPath(c,c.spd+.2,dt))customers.splice(i,1)}
   }
   // ---- helper chef ----
+  updateMath(dt);
   helpers.forEach(h=>h.role==='cleaner'?updateCleaner(dt,h):h.role==='runner'?updateRunner(dt,h):updateHelper(dt,h));
   if(has('table1')&&!S.designed&&!designHinted&&S.tut>=99){designHinted=1;hint('🛠️ New! Design your shop','Open the Shop and tap Design',8)}
   if(townDone(S.town)&&TOWNS[S.town==='city'?'beach':'snow']&&!S.townsOpen.includes(S.town==='city'?'beach':'snow')&&!mapHinted){mapHinted=1;hint('🗺️ A new town is waiting!','Tap the map button to open a new shop',9)}
@@ -1022,7 +1033,7 @@ function hud(){
   $('rate').innerHTML='<b>⭐ '+rating+'</b> '+starStr(rating);$('rate').classList.toggle('hide',!has('counter'));const cl=claimable();$('dBadge').textContent=cl;$('dBadge').classList.toggle('hide',!cl);
   $('cashv').textContent=Math.floor(S.cash);$('lvl').textContent=S.lvl;$('xpfill').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
   if(rush.on||rush.warned){const ic=rush.kind==='bus'?'🚌':'🍔';$('quest').innerHTML=rush.on?'<span>'+ic+'</span> Rush hour! <b>'+Math.max(0,Math.ceil(rush.t))+'s</b> left':'<span>'+ic+'</span> Rush coming in <b>'+Math.max(0,Math.ceil(S.nextRush-S.clock))+'s</b>! Stack pizzas!';$('quest').classList.toggle('rush',true)}
-  else{$('quest').classList.remove('rush');$('quest').innerHTML=nx?'<span>'+nx.ic+'</span> Next: '+nx.name+' <b>$'+(costOf(nx)-S.paid)+'</b>':'<span>🏆</span> You built everything! Keep serving!'}
+  else{$('quest').classList.remove('rush');$('quest').innerHTML=nx?(S.tut>=99?piggy(nx):'<span>'+nx.ic+'</span> Next: '+nx.name+' <b>$'+(costOf(nx)-S.paid)+'</b>'):'<span>🏆</span> You built everything! Keep serving!'}
   $('bUp').classList.toggle('locked',!has('counter'));$('bMap').classList.toggle('hide',!(S.townsOpen.length>1||townDone('city')));
   const tips=[ [isTouch?'Walk to the glowing pad!':'Walk to the glowing pad!',isTouch?'Tap where to go, or drag to steer':'Click where to go, or use the arrow keys'],
     ['Stand on the pad to build an Oven!','Your coins fly in by themselves'],['Now build the Counter!','Follow the yellow arrow'],
@@ -1034,6 +1045,61 @@ function hud(){
 /* ================= MODALS ================= */
 function openModal(html,bind){modalOpen=true;joy.id=null;$('mcard').innerHTML=html;$('modal').classList.remove('hide');bind&&bind()}
 function closeModal(){modalOpen=false;$('modal').classList.add('hide');sfx('tap');save()}
+/* ================= LEARNING: change, fractions (optional, grown-ups pick the level) ================= */
+const MATH_LV=[['off','Off'],['easy','Easy'],['med','Medium'],['hard','Hard']];
+let mathT=45,mathOn=false,mathKind='change',mathQ=null;
+const NAMES=['Granny Rose','Leo','Mia','Mr. Chen','Zara','Sam','Priya','Ollie','Nana Lu','Max'];
+const money=v=>v%1?'$'+v.toFixed(2):'$'+v;
+function updateMath(dt){if(S.math==='off'||!has('counter')||rush.on){if(mathOn&&S.math==='off')setMath(false);return}
+  if(mathOn){mathT-=dt;if(mathT<=0)setMath(false);return}
+  mathT-=dt;if(mathT<=0){mathKind=Math.random()<.5?'change':'frac';mathT=35;setMath(true);sfx('serve')}}
+function setMath(on){mathOn=on;if(!on)mathT=rnd(40,70);const b=$('mathBtn');b.classList.toggle('hide',!on);if(on)b.innerHTML=(mathKind==='change'?'💵':'🍕')+'<b>Bonus tip!</b>'}
+const tipNow=()=>Math.round(({easy:5,med:10,hard:15}[S.math]||5)*TH().pay);
+function mkChange(){const L=S.math,who=pick(NAMES);let bill,paid,pieces;
+  if(L==='easy'){bill=Math.floor(rnd(1,10));paid=10;pieces=[5,1]}
+  else if(L==='med'){bill=Math.floor(rnd(11,50));paid=bill<20?20:50;pieces=[20,10,5,1]}
+  else{bill=Math.round(rnd(4,48)*4)/4;if(bill%1===0)bill+=.25;paid=bill<20?20:50;pieces=[20,10,5,1,.25]}
+  return{kind:'change',who,bill,paid,want:Math.round((paid-bill)*100)/100,pieces,give:[]}}
+function mkFrac(){const L=S.math,who=pick(NAMES),top=pick(['p','v']),tn=top==='p'?'pepperoni':'veggies';let n,k,ask;
+  if(L==='easy'){n=pick([2,4]);k=n===2?1:pick([1,2,3]);ask=[k,n]}
+  else if(L==='med'){n=pick([4,6,8]);k=Math.floor(rnd(1,n));ask=[k,n]}
+  else{n=8;const f=pick([[1,2],[1,4],[3,4],[3,8],[5,8],[7,8]]);k=f[0]*n/f[1];ask=f}
+  return{kind:'frac',who,top,tn,n,k,ask,on:new Array(n).fill(false)}}
+function openMath(){if(!mathOn||design)return;setMath(false);mathQ=mathKind==='change'?mkChange():mkFrac();sfx('tap');drawMath()}
+function mathDone(ok){if(ok){const t=tipNow();addCash(t);stat('cash',t);S.mathOK=(S.mathOK||0)+1;addXP(4);sfx('cash');confetti(pl.x,pl.y,24);
+    $('mcard').innerHTML='<h2>Great maths! 🎉</h2><p style="font-size:40px;margin:6px">'+(mathQ.kind==='change'?'💵😊':'🍕😋')+'</p><p>'+mathQ.who+' gave you a <b>$'+t+' tip</b>!</p><button class="big" id="mClose">Keep playing ✓</button>';$('mClose').onclick=closeModal}
+  else closeModal()}
+function fracFace(n,on,top,s){const r=s/2-6,cx=s/2,cy=s/2;let h='<svg viewBox="0 0 '+s+' '+s+'" width="'+s+'" height="'+s+'" class="fz">';
+  h+='<circle cx="'+cx+'" cy="'+cy+'" r="'+(r+5)+'" fill="#e0a04a"/>';
+  for(let i=0;i<n;i++){const a0=-Math.PI/2+i/n*6.283,a1=a0+6.283/n,x0=cx+r*Math.cos(a0),y0=cy+r*Math.sin(a0),x1=cx+r*Math.cos(a1),y1=cy+r*Math.sin(a1),am=(a0+a1)/2;
+    h+='<path data-sl="'+i+'" d="M'+cx+' '+cy+'L'+x0.toFixed(1)+' '+y0.toFixed(1)+'A'+r+' '+r+' 0 0 1 '+x1.toFixed(1)+' '+y1.toFixed(1)+'Z" fill="#ffd35c" stroke="#c9951a" stroke-width="3"/>';
+    if(on[i])for(let j=0;j<2;j++){const rr=r*(.4+j*.28),a=am+(j?.12:-.12)*(8/n),x=cx+rr*Math.cos(a),y=cy+rr*Math.sin(a);
+      h+=top==='p'?'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(s*.045)+'" fill="#c0392b" pointer-events="none"/>':'<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(s*.035)+'" fill="'+(j?'#3fae5a':'#9b5de5')+'" pointer-events="none"/>'}}
+  return h+'</svg>'}
+function drawMath(msg){const q=mathQ;let h;
+  if(q.kind==='change'){const tot=Math.round(q.give.reduce((a,b)=>a+b,0)*100)/100;
+    h='<h2>💵 Give the change</h2><p><b>'+q.who+'</b>\'s order costs <b class="big2">'+money(q.bill)+'</b>.<br>They pay with <b class="big2">'+money(q.paid)+'</b>.</p><p class="small">How much change do they get back? Tap the money to hand it over.</p>'+
+      '<div class="tray">'+(q.give.length?q.give.map((v,i)=>'<button class="cash'+(v<1?' coin':'')+'" data-rm="'+i+'">'+money(v)+'</button>').join(''):'<span class="small">Tap the money below</span>')+'</div>'+
+      '<p>Giving back: <b class="big2">'+money(tot)+'</b></p><div class="tray give">'+q.pieces.map(v=>'<button class="cash'+(v<1?' coin':'')+'" data-add="'+v+'">'+money(v)+'</button>').join('')+'</div>';}
+  else{const cnt=q.on.filter(Boolean).length;
+    h='<h2>🍕 Fraction pizza</h2><p><b>'+q.who+'</b> wants <b class="big2">'+q.ask[0]+'/'+q.ask[1]+'</b> of the pizza with '+q.tn+'!</p><p>The pizza has <b>'+q.n+'</b> slices. Tap slices to add '+q.tn+'.</p><div class="fzw">'+fracFace(q.n,q.on,q.top,220)+'</div><p>'+q.tn[0].toUpperCase()+q.tn.slice(1)+' on <b class="big2">'+cnt+' of '+q.n+'</b> slices</p>'}
+  h+=(msg?'<p class="mmsg">'+msg+'</p>':'')+'<button class="big" id="mCheck">'+(q.kind==='change'?'Give change ✓':'Serve pizza ✓')+'</button><button class="ghost" id="mSkip">Skip this one</button>';
+  openModal(h,()=>{const m=$('mcard');$('mSkip').onclick=()=>mathDone(false);
+    m.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{q.give.push(+b.dataset.add);sfx('coin');drawMath()});
+    m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{q.give.splice(+b.dataset.rm,1);sfx('tap');drawMath()});
+    m.querySelectorAll('[data-sl]').forEach(p=>p.onclick=()=>{const i=+p.dataset.sl;q.on[i]=!q.on[i];sfx('pick');drawMath()});
+    $('mCheck').onclick=()=>{
+      if(q.kind==='change'){const tot=Math.round(q.give.reduce((a,b)=>a+b,0)*100)/100;
+        if(Math.abs(tot-q.want)<.001)return mathDone(true);sfx('nope');
+        drawMath(tot<q.want?'Not quite! That\'s '+money(tot)+'. They need a bit more. Try again! 💪':'Oops, that\'s '+money(tot)+', a bit too much. Tap money in the top row to take it back.')}
+      else{const cnt=q.on.filter(Boolean).length;if(cnt===q.k)return mathDone(true);sfx('nope');
+        drawMath(cnt<q.k?'Almost! '+q.ask[0]+'/'+q.ask[1]+' needs more slices. Try again! 💪':'A bit too many! Tap a slice again to take the topping off.')}};
+  })}
+function piggy(nx){const cost=costOf(nx),have=Math.floor(S.cash)+S.paid,p=Math.min(100,have/cost*100),go=cost-have;
+  return'<span>🐷</span> '+nx.name+' <i class="pig"><i style="width:'+p.toFixed(0)+'%"></i></i> '+(go>0?'<b>$'+go+' to go</b>':'<b>Ready! 🎉</b>')}
+function mathPick(){return'<div class="lbl">👪 For grown-ups: maths puzzles</div><div class="seg">'+MATH_LV.map(([k,n])=>'<button data-ml="'+k+'" class="'+(S.math===k?'on':'')+'">'+n+'</button>').join('')+'</div><p class="small">Easy: change from $10 and halves and quarters. Medium: bigger bills and more slices. Hard: coins, eighths and matching fractions.</p>'}
+function bindMathPick(root){root.querySelectorAll('[data-ml]').forEach(b=>b.onclick=()=>{S.math=b.dataset.ml;if(S.math==='off')setMath(false);save();sfx('tap');root.querySelectorAll('[data-ml]').forEach(x=>x.classList.toggle('on',x.dataset.ml===S.math))})}
+
 /* ================= TOWNS (more shops) ================= */
 const TOWNS={city:{name:'Pizza Town',ic:'🏙️',open:0,mul:1,pay:1,grass:['#8bd16a','#84ca62'],floor:['#f3dfba','#fbeccf'],hedge:['#3a9f55','#4bb862'],side:'#cfe9f7'},
   beach:{name:'Sunny Beach',ic:'🏖️',open:1000,mul:2,pay:1.5,grass:['#f4dfa0','#eed591'],floor:['#d6eff4','#f1fafc'],hedge:['#5fbf6a','#8ad47a'],side:'#fff1cf',need:'city'},
@@ -1256,10 +1322,11 @@ function resetRuntime(){
   ovens.forEach(o=>{o.stock=0;o.t=0});sodaM.stock=0;Object.assign(pl,{x:7.5,y:14.3,pz:[],s:0,path:[],goal:null});pet.x=6.8;pet.y=14.6;camX=pl.x;camY=pl.y;
   lastSlots=slotsNow();syncHelpers();if(S.pend>0){pile('counter',12.95,9.35).amt=Math.round(S.pend);if(!has('counter'))piles[0].x=8.5,piles[0].y=14.4;S.pend=0}
 }
-function togglePause(force){paused=force===true?true:!paused;$('pauseOv').classList.toggle('hide',!paused);if(!paused)lastT=performance.now()}
+function togglePause(force){paused=force===true?true:!paused;$('pauseOv').classList.toggle('hide',!paused);if(paused){$('pMath').innerHTML=mathPick();bindMathPick($('pMath'))}if(!paused)lastT=performance.now()}
 function toggleMute(){S.mute=!S.mute;setVol();save()}
 $('bReset').onclick=()=>{initAudio();sfx('tap');confirmReset(1)};
 $('bMap').onclick=()=>{initAudio();sfx('tap');openMap()};
+$('mathBtn').onclick=()=>{initAudio();openMath()};
 $('bChef').onclick=()=>{initAudio();sfx('tap');openChef()};
 $('bDaily').onclick=()=>{initAudio();sfx('tap');openDaily()};
 $('rate').onclick=()=>{initAudio();sfx('tap');openRating()};
@@ -1308,7 +1375,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 </script>
 </body>
