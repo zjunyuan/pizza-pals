@@ -164,13 +164,13 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 <div id="closedOv" class="ov hide" style="z-index:11"><div class="card"><h2>The shop is closed for today 🌙</h2><p style="font-size:54px;margin:4px">🍕😴</p><p>Great work, chef! Your shop and all your money are saved. Come back tomorrow for more customers!</p><button class="ghost" id="bMoreTime">🔒 Grown-ups: add 15 minutes</button></div></div>
 <div id="modal" class="ov hide"><div class="card" id="mcard"></div></div>
 
-<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><button class="big gray" id="bGrown">🔒 Grown-ups</button><div class="seg"><button id="bFam">☁️ Family sync</button><button id="bCode">💾 Save code</button></div><button class="big" id="bPhoto" style="background:#3d8fd6">📸 Photo mode</button><button class="ghost" id="bName">✏️ Name your shop</button><div class="small ver"></div></div></div>
+<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><button class="big gray" id="bGrown">🔒 Grown-ups</button><div class="seg"><button id="bFam">☁️ Family sync</button><button id="bCode">💾 Save code</button></div><button class="big" id="bPhoto" style="background:#3d8fd6">📸 Photo mode</button><button class="ghost" id="bWhoP">👥 Switch player</button><button class="ghost" id="bName">✏️ Name your shop</button><div class="small ver"></div></div></div>
 
 <div id="title" class="ov" style="background:rgba(255,248,234,.55)"><div class="card">
   <canvas id="logo" width="420" height="230"></canvas>
   <p id="titleSub">Bake pizzas, serve hungry friends and grow your very own pizza shop!</p>
   <button class="big" id="bPlay">▶ Play</button>
-  <button class="ghost" id="bFamT">☁️ Family sync</button>
+  <button class="big gray" id="bWho"><span id="whoN"></span> · Switch player</button><button class="ghost" id="bFamT">☁️ Family sync</button>
   <div class="small" id="ctlHint"></div>
   <div class="small ver"></div>
 </div></div>
@@ -180,13 +180,16 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.9'; // bump on every republish
+const GAME_VERSION='4.0'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
-const SAVE_KEY='pizzapals.save',SAVE_V=7;
+const PROF_KEY='pizzapals.profiles',AVATARS=['🧑‍🍳','👦','👧','🧒','👨','👩','👴','👵','🐶','🐱','🦖','🦄'];let PROF={list:[{id:0,n:'',av:'🧑‍🍳'}],cur:0};
+try{const p=JSON.parse(localStorage.getItem(PROF_KEY)||'null');if(p&&Array.isArray(p.list)){const L=p.list.filter(x=>x&&Number.isInteger(x.id)&&x.id>=0&&x.id<100).slice(0,4).map(x=>({id:x.id,n:String(x.n||'').slice(0,16),av:AVATARS.includes(x.av)?x.av:'🧑‍🍳'}));if(L.length){PROF.list=L;PROF.cur=L.some(x=>x.id===p.cur)?p.cur:L[0].id}}}catch(e){}
+const PSUF=PROF.cur?'.p'+PROF.cur:'';const profSave=()=>{try{localStorage.setItem(PROF_KEY,JSON.stringify(PROF))}catch(e){}};
+const SAVE_KEY='pizzapals.save'+PSUF,SAVE_V=7;
 const DEF={v:7,pt:{name:'',food:80,fetch:0,own:[0],wear:0},stk:{have:{},packs:1,pg:[]},rec:[],gw:{best:0,n:0,last:0,due:-1,hist:[]},sx:{baker:0,cleaner:0,runner:0},tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
@@ -792,7 +795,7 @@ function openPetName(){openModal('<h2>Name your pet 🐾</h2><input id="pnIn" ma
   ()=>{$('pnNo').onclick=openPet;$('pnOk').onclick=()=>{const v=cleanName($('pnIn').value);if(!v){$('pnMsg').textContent='Type a name first!';return}if(!nameOK(v)){$('pnMsg').textContent='Let\'s pick a different name.';return}S.pt.name=v;save();sfx('woof');openPet()}})}
 /* ---- photo mode ---- */
 const FRAMES=[['No frame'],['🍕 Pizza','#e8453c',['🍕','🧀','🍅','🍕']],['⭐ Star chef','#ffc93c',['⭐','👨‍🍳','⭐','🏆']],['🎉 Party','#9b5de5',['🎉','🎈','🎊','🎈']],['❄️ Winter','#3d8fd6',['❄️','⛄','❄️','🎄']],['🌴 Holiday','#3fae5a',['🌴','☀️','🌺','🐚']]];
-let photo=false,phFrame=1;const PH_KEY='pizzapals.photos';
+let photo=false,phFrame=1;const PH_KEY='pizzapals.photos'+PSUF;
 function photoOn(){photo=true;document.body.classList.add('photo');$('photoBar').classList.remove('hide');$('phFn').textContent=FRAMES[phFrame][0];sfx('tap')}
 function photoOff(){photo=false;document.body.classList.remove('photo');$('photoBar').classList.add('hide');sfx('tap')}
 const phList=()=>{try{const a=JSON.parse(localStorage.getItem(PH_KEY)||'[]');return Array.isArray(a)?a.filter(x=>x&&typeof x.d==='string'&&x.d.startsWith('data:image/')):[]}catch(e){return[]}};
@@ -1399,7 +1402,7 @@ function closeModal(){modalOpen=false;if(started)S.mt=Date.now();$('modal').clas
 /* ================= FAMILY SYNC (Firebase Firestore) + SAVE CODE BACKUP ================= */
 // Firebase web config values are public by design. The Firestore rules only let someone read or write a save by its exact family code.
 const SYNC_CFG={projectId:'pizza-pals-d04b5',apiKey:'AIzaSyCyqCw7jlt0tKD_G2aTJYqKWkFyEYbpi14'},SYNC_C=window.__ppSync||SYNC_CFG,SYNC_URL=SYNC_C.projectId&&SYNC_C.apiKey?'https://firestore.googleapis.com/v1/projects/'+SYNC_C.projectId+'/databases/(default)/documents/saves/':'',SYNC_KEY=SYNC_C.apiKey;
-const FAM_KEY='pizzapals.family',CODE_RE=/^PZ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const FAM_KEY='pizzapals.family'+PSUF,CODE_RE=/^PZ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let fam='';try{fam=localStorage.getItem(FAM_KEY)||''}catch(e){}
 const sync={busy:false,ok:0,err:'',pushed:0,timer:0};
 function newCode(){const r=new Uint32Array(12);crypto.getRandomValues(r);let s='PZ';for(let i=0;i<12;i++){if(i%4===0)s+='-';s+=ABC[r[i]%ABC.length]}return s}
@@ -1951,17 +1954,36 @@ function start(){
 }
 $('bPlay').onclick=async()=>{initAudio();if(fam&&SYNC_URL){const b=$('bPlay');b.disabled=true;const t0=b.innerHTML;b.textContent='☁️ Loading your shop…';
   await Promise.race([pullNow(),new Promise(r=>setTimeout(r,4000))]);b.disabled=false;b.innerHTML=t0}start()};
-$('bFamT').onclick=()=>{initAudio();openFamily()};
+$('bFamT').onclick=()=>{initAudio();openFamily()};$('bWho').onclick=()=>{initAudio();sfx('tap');openWho()};$('bWhoP').onclick=()=>{togglePause(false);openWho()};
+const curProf=()=>PROF.list.find(x=>x.id===PROF.cur)||PROF.list[0],profName=x=>x.n||(x.id===0?'Chef':'Player '+(x.id+1));
+const keyOf=id=>'pizzapals.save'+(id?'.p'+id:'');
+function profInfo(id){try{const d=JSON.parse(localStorage.getItem(keyOf(id))||'null');if(d&&typeof d==='object')return'Level '+Math.floor(num(d.lvl,1,1,999))+(d.name?' · '+cleanName(d.name):'')}catch(e){}return'New shop'}
+function whoLabel(){const c=curProf();$('whoN').textContent=c.av+' '+profName(c)}
+function switchTo(id){if(started)save();PROF.cur=id;profSave();sfx('unlock');location.reload()}
+function openWho(){const L=PROF.list;
+  openModal('<h2>👥 Who\'s playing?</h2><p>Each player has their own pizza shop.</p><div class="roles">'+L.map(x=>'<button class="role'+(x.id===PROF.cur?' on':'')+'" data-who="'+x.id+'"><span style="font-size:40px">'+x.av+'</span><b class="wn"></b><span class="small" style="font-size:13px">'+profInfo(x.id)+'</span></button>').join('')+'</div>'+
+   (L.length<4?'<button class="big" id="wAdd">➕ Add a player</button>':'<p class="small">Up to 4 players.</p>')+'<button class="ghost" id="wEdit">✏️ Change my name or picture</button>'+(L.length>1?'<button class="ghost" id="wDel">🗑️ Remove a player (grown-ups)</button>':'')+'<button class="big gray" id="mClose">Close</button>',
+   ()=>{const m=$('mcard');m.querySelectorAll('[data-who]').forEach((b,i)=>{b.querySelector('.wn').textContent=profName(L[i]);b.onclick=()=>{const id=+b.dataset.who;if(id===PROF.cur){closeModal();return}switchTo(id)}});
+    $('mClose').onclick=closeModal;$('wEdit').onclick=()=>openProfEdit(curProf().id);if($('wAdd'))$('wAdd').onclick=()=>openProfEdit(-1);if($('wDel'))$('wDel').onclick=()=>grownGate(openProfDel)})}
+function openProfEdit(id){const x=id>=0?PROF.list.find(p=>p.id===id):{id:-1,n:'',av:AVATARS[1]};let av=x.av;
+  openModal('<h2>'+(id>=0?'✏️ My player':'➕ New player')+'</h2><div class="seg rx">'+AVATARS.map(a=>'<button data-av="'+a+'" class="'+(a===av?'on':'')+'" style="font-size:28px">'+a+'</button>').join('')+'</div><input id="wName" maxlength="'+NAME_MAX+'" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" style="font-size:24px;width:100%;max-width:340px;text-align:center;padding:10px;border-radius:14px;border:3px solid var(--ink);font-family:inherit;font-weight:700"><p class="small" id="wMsg"></p><button class="big" id="wOk">'+(id>=0?'Save':'Start my shop!')+'</button><button class="big gray" id="wNo">Cancel</button>',
+   ()=>{$('wName').value=x.n;$('mcard').querySelectorAll('[data-av]').forEach(b=>b.onclick=()=>{av=b.dataset.av;$('mcard').querySelectorAll('[data-av]').forEach(c=>c.classList.toggle('on',c===b));sfx('tap')});$('wNo').onclick=openWho;
+    $('wOk').onclick=()=>{const v=cleanName($('wName').value);if(!v){$('wMsg').textContent='Type a name first!';return}if(!nameOK(v)){$('wMsg').textContent='Let\'s pick a different name.';return}
+      if(id>=0){x.n=v;x.av=av;profSave();whoLabel();sfx('unlock');openWho()}else{let nid=1;while(PROF.list.some(p=>p.id===nid))nid++;PROF.list.push({id:nid,n:v,av});profSave();switchTo(nid)}}})}
+function openProfDel(){const L=PROF.list;openModal('<h2>🗑️ Remove a player</h2><p>Their shop will be erased on this device.</p>'+L.map(x=>'<button class="big gray" data-del="'+x.id+'" '+(x.id===PROF.cur?'disabled':'')+'>'+x.av+' <span></span>'+(x.id===PROF.cur?' (playing now)':'')+'</button>').join('')+'<button class="big" id="mClose">Cancel</button>',
+  ()=>{$('mClose').onclick=openWho;$('mcard').querySelectorAll('[data-del]').forEach((b,i)=>{b.querySelector('span').textContent=profName(L[i]);b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.lastChild.textContent=' — tap again to erase';return}const id=+b.dataset.del;
+    try{['pizzapals.save','pizzapals.family','pizzapals.photos'].forEach(k=>localStorage.removeItem(k+(id?'.p'+id:'')))}catch(e){}PROF.list=PROF.list.filter(p=>p.id!==id);profSave();sfx('tap');openWho()}})})}
+whoLabel();
 document.querySelectorAll('.ver').forEach(el=>el.textContent='Pizza Pals version '+GAME_VERSION);
 
 // boot
 const hadSave=load();
 buildSolids();checkLayout();resetRuntime();setVol();resize();
 $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':'Click where you want to go, or use the arrow keys.')+' Walk onto things to use them!';
-if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
+if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, '+(curProf().n||'chef')+'! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={photoOn,photoOff,takePhoto,get photo(){return photo},openPet,pet,petTick,openPack,openStk,givePack,STK,recSpawn:i=>{spawnCustomer(false);const c=customers[customers.length-1];Object.assign(c,{reg:null,usual:false,zh:false,insp:false,rec:i,want:{pz:[S.rec[i].b],s:0}});return c},gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={openWho,switchTo,get PROF(){return PROF},SAVE_KEY,photoOn,photoOff,takePhoto,get photo(){return photo},openPet,pet,petTick,openPack,openStk,givePack,STK,recSpawn:i=>{spawnCustomer(false);const c=customers[customers.length-1];Object.assign(c,{reg:null,usual:false,zh:false,insp:false,rec:i,want:{pz:[S.rec[i].b],s:0}});return c},gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
