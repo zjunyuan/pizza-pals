@@ -62,6 +62,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .up.pr{grid-template-columns:54px minmax(0,1fr)}.pv{color:var(--green);float:right}.pn{font-size:14px;color:#6b5a45;font-weight:600}
 .up input[type=range]{width:100%;height:36px;accent-color:#e8453c;margin:4px 0 0}
 .crowd{font-weight:700;font-size:18px;margin:6px 0}
+.econ{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.1);text-align:left}.erow{display:grid;grid-template-columns:7.2em 1fr auto;gap:8px;align-items:center;font-size:16px;margin:3px 0}.erow b{white-space:nowrap}.ebar{height:14px;background:#eee3cf;border-radius:8px;overflow:hidden;display:block}.ebar i{display:block;height:100%;border-radius:8px;transition:width .25s}.econ .small{margin-top:6px}
 .roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.role{background:#fff;border-radius:16px;padding:8px 4px;font-size:13px;font-weight:500;line-height:1.2;box-shadow:0 3px 0 rgba(0,0,0,.12);border:4px solid transparent;min-height:120px}
 .role span{display:block;font-size:30px}.role b{display:block;font-size:15px;margin:2px 0}.role.on{border-color:var(--cheese);background:#fff6d6}.role:disabled{opacity:.5}
 .q{gap:8px;flex-wrap:wrap}
@@ -88,6 +89,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 .ov{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(30,20,10,.45);padding:16px}
 #modal{z-index:12}
+.pdots{display:flex;gap:14px;justify-content:center;margin:10px 0}.pdots i{width:22px;height:22px;border-radius:50%;border:3px solid var(--ink);display:block}.pdots i.f{background:var(--ink)}.pdots.shake{animation:shk .4s}@keyframes shk{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin:8px 0}.pad button{height:62px;border-radius:16px;background:#fff;font-size:28px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.15)}.pad button:active{transform:translateY(2px)}
+.lnk{background:none;box-shadow:none;color:#6b5a45;text-decoration:underline;font-size:15px;margin-top:6px}
 .card{background:var(--cream);border-radius:28px;padding:22px 20px 20px;width:min(460px,100%);max-height:92vh;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.2);border:5px solid #fff;text-align:center;animation:cardin .25s}
 @keyframes cardin{from{transform:scale(.8);opacity:0}}
 .card h2{margin:0 0 6px;font-size:30px;line-height:1.1}
@@ -144,7 +148,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 
 <div id="modal" class="ov hide"><div class="card" id="mcard"></div></div>
 
-<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><div id="pMath"></div><div class="seg"><button id="bFam">☁️ Family sync</button><button id="bCode">💾 Save code</button></div><div class="small ver"></div></div></div>
+<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><button class="big gray" id="bGrown">🔒 Grown-ups</button><div class="seg"><button id="bFam">☁️ Family sync</button><button id="bCode">💾 Save code</button></div><button class="ghost" id="bName">✏️ Name your shop</button><div class="small ver"></div></div></div>
 
 <div id="title" class="ov" style="background:rgba(255,248,234,.55)"><div class="card">
   <canvas id="logo" width="420" height="230"></canvas>
@@ -160,14 +164,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='2.0'; // bump on every republish
+const GAME_VERSION='2.2'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,name:'',math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -193,7 +197,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -815,7 +819,7 @@ function drawBackWalls(){
   poly([[3,2,0],[17.15,2,0],[17.15,2,.32],[3,2,.32]],'#5aa4e4');
   // sign
   const c=P(10.5,2,1.45);poly([[7.9,2,1.12],[13.1,2,1.12],[13.1,2,1.78],[7.9,2,1.78]],'#e8453c');
-  ctx.save();ctx.translate(c[0],c[1]);ctx.transform(1,.5,0,1,0,0);txt('PIZZA PALS',0,0,Math.round(TW*.36),'#fff','#a82c25');ctx.restore();
+  ctx.save();ctx.translate(c[0],c[1]);ctx.transform(1,.5,0,1,0,0);{const nm=shopName().toUpperCase();txt(nm,0,0,Math.round(Math.min(TW*.36,TW*2.3/(.66*Math.max(1,nm.length)))),'#fff','#a82c25')};ctx.restore();
   [5.0,12.0,15.8].forEach(x=>{poly([[x-.55,2,.85],[x+.55,2,.85],[x+.55,2,1.55],[x-.55,2,1.55]],'#fff');poly([[x-.45,2,.92],[x+.45,2,.92],[x+.45,2,1.48],[x-.45,2,1.48]],'#bfe6ff')});
   box(2.7,1.7,3.0,13.15,0,h,'#f4f4ef','#3d8fd6',false,false);
   poly([[3,2,0],[3,13.15,0],[3,13.15,.32],[3,2,.32]],'#4d97d8');
@@ -1298,6 +1302,25 @@ const ROLES={baker:['🍞','Baker','Brings pizzas and sodas to the counter','#3f
   cleaner:['🧽','Cleaner','Wipes messy tables for you','#3d8fd6',()=>has('table1'),'Build a table first'],
   runner:['🚗','Drive-Thru Runner','Makes and hands out drive-thru orders','#ff9f43',()=>has('drive'),'Build the Drive-Thru first']};
 const slotsNow=()=>has('cashier')?(S.lvl>=6?2:1):0;
+const PRICE_FX=['lots more customers, less money each','more customers','','fewer customers, more money each','far fewer customers, lots more money each'];
+const priceLbl=v=>PRICE_NAMES[v+2]+(PRICE_FX[v+2]?': '+PRICE_FX[v+2]:'');
+/* estimate customers a minute and money a minute (same maths the shop uses for walk-in customers) */
+function econ(pr){const keep=S.prices;if(pr)S.prices=pr;try{
+  const gap=Math.max(2.0,(5.2-S.lvl*.12)*(1.25-(rating-1)*.125)*(perk('fanClub')?.8:1)*crowdFactor()),cpm=60/gap;
+  const m=menu(),w=m.map(t=>(t==='c'?.45:.55/(m.length-1))*Math.max(.15,1-.3*S.prices[t])),ws=w.reduce((a,b)=>a+b,0),avg=m.reduce((a,t,i)=>a+w[i]*priceOf(t),0)/ws;
+  const npz=S.lvl>=4?1.3:1,soda=has('soda')?.5*Math.max(.2,1-.3*S.prices.s):0;
+  return{cpm,each:npz*avg+soda*priceOf('s'),mpm:cpm*(npz*avg+soda*priceOf('s'))}}finally{S.prices=keep}}
+function econHTML(){
+  const now=econ(),all=v=>econ({c:v,p:v,v:v,s:v}),lv=[-2,-1,0,1,2].map(all),norm=lv[2];
+  const maxC=Math.max(...lv.map(e=>e.cpm),now.cpm),maxM=Math.max(...lv.map(e=>e.mpm),now.mpm);
+  const best=lv.reduce((b,e,i)=>e.mpm>lv[b].mpm?i:b,2);
+  const bar=(v,mx,col)=>'<span class="ebar"><i style="width:'+Math.max(6,v/mx*100).toFixed(0)+'%;background:'+col+'"></i></span>';
+  const dc=Math.round(now.cpm-norm.cpm),dm=Math.round(now.mpm-norm.mpm);
+  const cmp=(dc===0&&Math.abs(dm)<3)?'These are the normal prices.':'Compared with normal prices: '+(dc===0?'about the same customers':Math.abs(dc)+(dc>0?' more':' fewer')+' customer'+(Math.abs(dc)===1?'':'s')+' a minute')+', and '+(Math.abs(dm)<3?'about the same money':'$'+Math.abs(dm)+(dm>0?' more':' less')+' money')+' a minute.';
+  return'<div class="erow"><span>👥 Customers</span>'+bar(now.cpm,maxC,'#3d8fd6')+'<b>'+Math.round(now.cpm)+' a minute</b></div>'+
+    '<div class="erow"><span>🧾 Each pays</span>'+bar(now.each,Math.max(...lv.map(e=>e.each)),'#ff9f43')+'<b>about $'+Math.round(now.each)+'</b></div>'+
+    '<div class="erow"><span>💰 Money</span>'+bar(now.mpm,maxM,'#3fae5a')+'<b>$'+Math.round(now.mpm)+' a minute</b></div>'+
+    '<p class="small">'+cmp+'<br>💡 Right now, <b>'+PRICE_NAMES[best+2]+'</b> prices for everything make the most money. Drive-thru cars and tips are extra!</p>'}
 let shopTab='up';
 function openUpgrades(){openShop('up')}
 function openShop(tab){
@@ -1313,11 +1336,10 @@ function openShop(tab){
       (Object.keys(S.perks).length?'<div class="lbl">Your perks</div><div class="perks">'+Object.values(S.perks).map(id=>{const p=perkInfo(id);return p?'<span>'+p[1]+' '+p[2]+'</span>':''}).join('')+'</div>':'')}
   }else if(shopTab==='price'){
     const items=[['c','🧀','Cheese pizza']].concat(has('pep')?[['p','🍕','Pepperoni pizza']]:[],has('veg')?[['v','🥦','Veggie pizza']]:[],has('soda')?[['s','🥤','Soda']]:[]);
-    body='<p>Higher prices earn more for each sale, but fewer friends come. Cheaper prices bring a bigger crowd!</p>'+items.map(([k,ic,n])=>
-      '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><input type="range" min="-2" max="2" step="1" value="'+S.prices[k]+'" data-p="'+k+'" aria-label="'+n+' price"><div class="pn" id="pn'+k+'">'+PRICE_NAMES[S.prices[k]+2]+'</div></div></div>').join('')+
-      '<div class="crowd" id="crowd"></div>';
+    body='<p>Cheap prices bring <b>more customers</b>. High prices bring <b>fewer customers</b>, but each one pays more. Find the best mix!</p><div class="econ" id="econ"></div>'+items.map(([k,ic,n])=>
+      '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><input type="range" min="-2" max="2" step="1" value="'+S.prices[k]+'" data-p="'+k+'" aria-label="'+n+' price"><div class="pn" id="pn'+k+'">'+priceLbl(S.prices[k])+'</div></div></div>').join('');
   }else if(shopTab==='design'){
-    body=has('table1')?'<p>Move your ovens, tables, crates and more to make the shop look how you like!</p><p class="small">Drag a station to move it. Drag the floor to look around. Things turn red where they can\'t go.</p><button class="big" id="bDesignGo">🛠️ Start designing</button><button class="ghost" id="bLayReset">Put everything back</button>':'<p>🔒 Build a table first, then you can move things around!</p>';
+    body=has('table1')?'<p>Move your ovens, tables, crates and more to make the shop look how you like!</p><p class="small">Drag a station to move it. Drag the floor to look around. Things turn red where they can\'t go.</p><button class="big" id="bDesignGo">🛠️ Start designing</button><button class="ghost" id="bLayReset">Put everything back</button>'+'<button class="ghost" id="bNameD">✏️ Name your shop</button>':'<p>🔒 Build a table first, then you can move things around!</p>';
   }else{
     const n=slotsNow();
     body='<p>You have <b>'+n+'</b> helper spot'+(n===1?'':'s')+'. Pick who works in each one. You can switch any time!</p>'+[0,1].map(i=>{
@@ -1329,9 +1351,9 @@ function openShop(tab){
   openModal(html,()=>{const m=$('mcard');$('mClose').onclick=closeModal;
     m.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('tap');openShop(b.dataset.tab)});
     m.querySelectorAll('.up button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,c=UPCOST[S.up[k]];if(S.cash>=c&&S.up[k]<4){S.cash-=c;S.up[k]++;sfx('unlock');confetti(pl.x,pl.y,20);addXP(5);save();openShop('up')}});
-    const crowd=()=>{const f=crowdFactor(),el=$('crowd');if(!el)return;el.textContent=f<.85?'👥👥👥 Big crowds of friends!':f<1.05?'👥👥 A normal crowd':'👥 Fewer friends, but they pay more';};crowd();
-    m.querySelectorAll('[data-p]').forEach(r=>r.oninput=()=>{const k=r.dataset.p;S.prices[k]=+r.value;$('pv'+k).textContent='$'+priceOf(k);$('pn'+k).textContent=PRICE_NAMES[S.prices[k]+2];sfx('coin');crowd()});
-    if($('bDesignGo'))$('bDesignGo').onclick=openDesign;if($('bLayReset'))$('bLayReset').onclick=()=>{resetLayout();openShop('design')};
+    const crowd=()=>{const el=$('econ');if(el)el.innerHTML=econHTML()};crowd();
+    m.querySelectorAll('[data-p]').forEach(r=>r.oninput=()=>{const k=r.dataset.p;S.prices[k]=+r.value;$('pv'+k).textContent='$'+priceOf(k);$('pn'+k).textContent=priceLbl(S.prices[k]);sfx('coin');crowd()});
+    if($('bDesignGo'))$('bDesignGo').onclick=openDesign;if($('bNameD'))$('bNameD').onclick=()=>openName(()=>openShop('design'));if($('bLayReset'))$('bLayReset').onclick=()=>{resetLayout();openShop('design')};
     m.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{S.staff[+b.dataset.slot]=b.dataset.role;syncHelpers();sfx('serve');save();openShop('staff')});
   });
 }
@@ -1397,11 +1419,54 @@ function resetRuntime(){
   ovens.forEach(o=>{o.stock=0;o.t=0});sodaM.stock=0;Object.assign(pl,{x:7.5,y:14.3,pz:[],s:0,path:[],goal:null});pet.x=6.8;pet.y=14.6;camX=pl.x;camY=pl.y;
   lastSlots=slotsNow();syncHelpers();if(S.pend>0){pile('counter',12.95,9.35).amt=Math.round(S.pend);if(!has('counter'))piles[0].x=8.5,piles[0].y=14.4;S.pend=0}
 }
-function togglePause(force){paused=force===true?true:!paused;$('pauseOv').classList.toggle('hide',!paused);if(paused){$('pMath').innerHTML=mathPick();bindMathPick($('pMath'))}if(!paused)lastT=performance.now()}
+/* ---------- grown-ups PIN gate (device only, not synced) ---------- */
+const PIN_KEY='pizzapals.pin';let pinOK=0,pinBad=0,pinLock=0;
+async function pinHash(p){const t='pp-pin:'+p;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=5381;for(const c of t)h=(h*33^c.charCodeAt(0))>>>0;return'd'+h}}
+function pinGet(){try{return localStorage.getItem(PIN_KEY)}catch(e){return null}}
+function pinSet(h){try{h?localStorage.setItem(PIN_KEY,h):localStorage.removeItem(PIN_KEY)}catch(e){}}
+function grownGate(next){if(pinGet()&&Date.now()-pinOK<5*60e3)return next();pinPad(pinGet()?'ask':'new',next)}
+function pinPad(mode,next,first){
+  const T={ask:['Grown-ups only 🔒','Type the grown-up PIN.'],new:['Make a grown-up PIN 🔒','Pick 4 numbers your child doesn\'t know. You need it for grown-up settings and Start over.'],again:['Type it again','Same 4 numbers, to be sure.']}[mode];
+  let v='';
+  openModal('<h2>'+T[0]+'</h2><p id="pMsg">'+T[1]+'</p><div class="pdots" id="pDots">'+'<i></i>'.repeat(4)+'</div><div class="pad">'+[1,2,3,4,5,6,7,8,9,'⌫',0,'✕'].map(k=>'<button data-k="'+k+'">'+k+'</button>').join('')+'</div>'+(mode==='ask'?'<button class="lnk" id="pForgot">Forgot the PIN?</button>':''),()=>{
+    const dots=()=>$('pDots').querySelectorAll('i').forEach((d,i)=>d.classList.toggle('f',i<v.length));
+    const bad=m=>{v='';dots();$('pMsg').textContent=m;const d=$('pDots');d.classList.remove('shake');void d.offsetWidth;d.classList.add('shake')};
+    const done=async()=>{
+      if(mode==='new')return pinPad('again',next,v);
+      if(mode==='again'){if(v!==first)return bad('Those didn\'t match. Try again.');pinSet(await pinHash(v));pinOK=Date.now();toast('PIN saved 🔒');return next()}
+      if(Date.now()<pinLock)return bad('Too many tries. Wait a minute.');
+      if(await pinHash(v)===pinGet()){pinBad=0;pinOK=Date.now();return next()}
+      if(++pinBad>=5){pinBad=0;pinLock=Date.now()+60e3}bad('Not quite. Try again.')};
+    $('mcard').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sfx('tap');if(k==='✕')return closeModal();if(k==='⌫'){v=v.slice(0,-1);return dots()}if(v.length<4){v+=k;dots();if(v.length===4)setTimeout(done,150)}});
+    if($('pForgot'))$('pForgot').onclick=()=>pinForgot(next)});
+}
+function pinForgot(next){
+  const a=23+Math.floor(Math.random()*67),b=13+Math.floor(Math.random()*76);
+  openModal('<h2>Reset the PIN</h2><p>Grown-up check: what is <b>'+a+' × '+b+'</b>?</p><input id="pAns" inputmode="numeric" autocomplete="off" style="font-size:26px;width:160px;text-align:center;padding:8px;border-radius:14px;border:3px solid var(--ink)"><p class="small" id="pAMsg">Get it right and you can make a new PIN.</p><button class="big" id="pAOk">Check</button><button class="big gray" id="pANo">Cancel</button>',()=>{
+    $('pANo').onclick=closeModal;
+    $('pAOk').onclick=()=>{if(parseInt($('pAns').value,10)===a*b){pinSet(null);pinPad('new',next)}else{$('pAMsg').textContent='That\'s not it. Try again or cancel.';$('pAns').value=''}}});
+}
+function openGrown(){
+  openModal('<h2>Grown-ups 🔒</h2><div id="gMath">'+mathPick()+'</div><div class="seg"><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
+    bindMathPick($('gMath'));$('gDone').onclick=closeModal;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
+}
+/* ---------- shop name (kid-safe, short) ---------- */
+const NAME_MAX=16,NAME_BAD=['poo','poop','butt','fart','stupid','dumb','idiot','hate','kill','sex','damn','hell','crap','shit','fuck','bitch','ass'];
+function cleanName(v){return String(v||'').replace(/[^A-Za-z0-9 '&!.\-À-ɏ一-鿿]/g,'').replace(/\s+/g,' ').trim().slice(0,NAME_MAX)}
+function nameOK(v){const l=v.toLowerCase(),w=l.replace(/[^a-z]/g,''),ws=l.split(/[^a-z]+/);return!NAME_BAD.some(b=>b.length>4?w.includes(b):ws.includes(b)||ws.includes(b+'s'))}
+const shopName=()=>(S.name||'Pizza Pals');
+function openName(back){
+  openModal('<h2>Name your shop ✏️</h2><p>This goes on the big sign over your shop.</p><input id="nIn" maxlength="'+NAME_MAX+'" autocomplete="off" autocapitalize="words" spellcheck="false" value="'+shopName().replace(/"/g,'')+'" style="font-size:24px;width:100%;max-width:340px;text-align:center;padding:10px;border-radius:14px;border:3px solid var(--ink);font-family:inherit;font-weight:700"><p class="small" id="nMsg">Up to '+NAME_MAX+' letters. Like "Max\'s Pizza" or "Cheesy Corner".</p><button class="big" id="nOk">Save name</button><button class="big gray" id="nNo">Cancel</button>',()=>{
+    const i=$('nIn');i.focus();i.select();
+    $('nNo').onclick=()=>back?back():closeModal();
+    const ok=()=>{const v=cleanName(i.value);if(!v){$('nMsg').textContent='Type a name first!';return}if(!nameOK(v)){$('nMsg').textContent='Let\'s pick a different name.';return}S.name=v;S.mt=Date.now();save();sfx('unlock');toast('Welcome to '+v+'! 🍕');back?back():closeModal()};
+    $('nOk').onclick=ok;i.onkeydown=e=>{if(e.key==='Enter')ok()}});
+}
+function togglePause(force){paused=force===true?true:!paused;$('pauseOv').classList.toggle('hide',!paused);if(!paused)lastT=performance.now()}
 function toggleMute(){S.mute=!S.mute;setVol();save()}
-$('bReset').onclick=()=>{initAudio();sfx('tap');confirmReset(1)};
+$('bReset').onclick=()=>{initAudio();sfx('tap');grownGate(()=>confirmReset(1))};$('bGrown').onclick=()=>{sfx('tap');grownGate(openGrown)};
 $('bMap').onclick=()=>{initAudio();sfx('tap');openMap()};
-$('bFam').onclick=()=>{togglePause(false);openFamily()};$('bCode').onclick=()=>{togglePause(false);openSaveCode()};
+$('bFam').onclick=()=>{togglePause(false);openFamily()};$('bName').onclick=()=>{togglePause(false);openName()};$('bCode').onclick=()=>{togglePause(false);openSaveCode()};
 $('mathBtn').onclick=()=>{initAudio();openMath()};
 $('bChef').onclick=()=>{initAudio();sfx('tap');openChef()};
 $('bDaily').onclick=()=>{initAudio();sfx('tap');openDaily()};
@@ -1453,7 +1518,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 </script>
 </body>
