@@ -156,7 +156,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='1.8'; // bump on every republish
+const GAME_VERSION='1.9'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -1051,26 +1051,30 @@ function hud(){
 /* ================= MODALS ================= */
 function openModal(html,bind){modalOpen=true;joy.id=null;$('mcard').innerHTML=html;$('modal').classList.remove('hide');bind&&bind()}
 function closeModal(){modalOpen=false;if(started)S.mt=Date.now();$('modal').classList.add('hide');sfx('tap');save()}
-/* ================= FAMILY SYNC (Supabase) + SAVE CODE BACKUP ================= */
-// These two values are public by design: the database only lets someone read or write a save by its exact family code.
-const SYNC_CFG={url:'',key:''},SYNC_URL=(window.__ppSync||SYNC_CFG).url,SYNC_KEY=(window.__ppSync||SYNC_CFG).key;
+/* ================= FAMILY SYNC (Firebase Firestore) + SAVE CODE BACKUP ================= */
+// Firebase web config values are public by design. The Firestore rules only let someone read or write a save by its exact family code.
+const SYNC_CFG={projectId:'pizza-pals-d04b5',apiKey:'AIzaSyCyqCw7jlt0tKD_G2aTJYqKWkFyEYbpi14'},SYNC_C=window.__ppSync||SYNC_CFG,SYNC_URL=SYNC_C.projectId&&SYNC_C.apiKey?'https://firestore.googleapis.com/v1/projects/'+SYNC_C.projectId+'/databases/(default)/documents/saves/':'',SYNC_KEY=SYNC_C.apiKey;
 const FAM_KEY='pizzapals.family',CODE_RE=/^PZ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 let fam='';try{fam=localStorage.getItem(FAM_KEY)||''}catch(e){}
 const sync={busy:false,ok:0,err:'',pushed:0,timer:0};
 function newCode(){const r=new Uint32Array(12);crypto.getRandomValues(r);let s='PZ';for(let i=0;i<12;i++){if(i%4===0)s+='-';s+=ABC[r[i]%ABC.length]}return s}
 function normCode(t){const c=String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^PZ/,'');if(c.length!==12)return'';const s='PZ-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8);return CODE_RE.test(s)?s:''}
 function setFam(c){fam=c;try{c?localStorage.setItem(FAM_KEY,c):localStorage.removeItem(FAM_KEY)}catch(e){}}
-async function rpc(fn,body,keep){if(!SYNC_URL||!SYNC_KEY)throw new Error('off');
-  const h={'Content-Type':'application/json',apikey:SYNC_KEY};if(SYNC_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SYNC_KEY;
-  const r=await fetch(SYNC_URL.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body),keepalive:!!keep});
-  if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function fsGet(code){if(!SYNC_URL)throw new Error('off');
+  const r=await fetch(SYNC_URL+encodeURIComponent(code)+'?key='+encodeURIComponent(SYNC_KEY));if(r.status===404)return null;if(!r.ok)throw new Error('http '+r.status);
+  const j=await r.json(),f=j.fields||{};if(!f.data||!f.t)return null;return{data:JSON.parse(f.data.stringValue),t:+f.t.integerValue}}
+async function fsPut(code,data,t,keep){if(!SYNC_URL)throw new Error('off');
+  const r=await fetch(SYNC_URL+encodeURIComponent(code)+'?key='+encodeURIComponent(SYNC_KEY),{method:'PATCH',headers:{'Content-Type':'application/json'},keepalive:!!keep,
+    body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(data)},t:{integerValue:String(t)}}})});
+  if(r.status===403&&!keep){const cur=await fsGet(code);return{t:cur?cur.t:t}} // the rules refuse an older save: the cloud is newer
+  if(!r.ok)throw new Error('http '+r.status);return{t}}
 function applySave(d){S=migrate(d);lastSnap=snap();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}resetRuntime();buildSolids();checkLayout();setVol();hudCache=''}
 async function pushNow(keep){if(!fam||sync.busy&&!keep)return;sync.busy=true;
-  try{if(!keep)save();const r=await rpc('pp_put',{p_code:fam,p_data:S,p_t:Math.round(S.mt||0)},keep);sync.pushed=S.mt;sync.ok=Date.now();sync.err='';
+  try{if(!keep)save();const r=await fsPut(fam,S,Math.round(S.mt||0),keep);sync.pushed=S.mt;sync.ok=Date.now();sync.err='';
     if(r&&r.t>(S.mt||0)+1000&&!keep){await pullNow()}}
   catch(e){sync.err=e.message}finally{sync.busy=false}}
 async function pullNow(){if(!fam)return'none';
-  try{const r=await rpc('pp_get',{p_code:fam});sync.ok=Date.now();sync.err='';
+  try{const r=await fsGet(fam);sync.ok=Date.now();sync.err='';
     if(r&&r.data&&r.t>(S.mt||0)+1000){applySave(r.data);S.mt=r.t;sync.pushed=r.t;return'down'}
     if(!r||!r.data||r.t<(S.mt||0)-1000){sync.busy=false;await pushNow();return'up'}return'same'}
   catch(e){sync.err=e.message;return'err'}}
@@ -1090,7 +1094,7 @@ function openFamily(msg){
     if($('fNew'))$('fNew').onclick=async()=>{$('fNew').disabled=true;$('fNew').textContent='Making…';const c=newCode();setFam(c);await pushNow();if(sync.err){setFam('');openFamily(syncMsg())}else openFamily('Your family code is ready! Write it down. 📝')};
     if($('fJoin'))$('fJoin').onclick=async()=>{const c=normCode($('fIn').value);if(!c)return openFamily('That doesn\'t look like a family code. It has 12 letters and numbers after PZ.');
       $('fJoin').disabled=true;$('fJoin').textContent='Looking…';
-      try{const r=await rpc('pp_get',{p_code:c});if(!r||!r.data)return openFamily('No shop found with that code. Check each letter and try again.');
+      try{const r=await fsGet(c);if(!r||!r.data)return openFamily('No shop found with that code. Check each letter and try again.');
         openModal('<h2>Load this shop?</h2><p>The family shop is level <b>'+(r.data.lvl||1)+'</b> with <b>$'+Math.floor(r.data.cash||0)+'</b>.</p><p>It will replace the shop on this device.</p><button class="big" id="jYes">Yes, load it</button><button class="big gray" id="jNo">No, go back</button>',()=>{
           $('jNo').onclick=()=>openFamily();$('jYes').onclick=()=>{setFam(c);applySave(r.data);S.mt=r.t;sync.pushed=r.t;sync.ok=Date.now();sfx('unlock');openFamily('Shop loaded! This device now syncs with your family. 🎉')}})}
       catch(e){sync.err=e.message;openFamily(syncMsg())}};

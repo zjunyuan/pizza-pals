@@ -1,0 +1,28 @@
+rules_version = '2';
+// Pizza Pals family sync. Paste this into Firebase console > Firestore Database > Rules, then press Publish.
+// A save can only be read or written by someone who knows its exact family code (like PZ-7K3M-Q9TD-X2HB).
+// Nobody can list the codes, delete saves, or write anything else. No personal info is stored.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{code} {
+      function goodCode() {
+        return code.matches('^PZ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$');
+      }
+      function goodSave() {
+        return request.resource.data.keys().hasOnly(['data', 't'])
+          && request.resource.data.data is string
+          && request.resource.data.data.size() < 200000
+          && request.resource.data.t is int;
+      }
+      allow get: if goodCode();
+      allow list: if false;
+      allow create: if goodCode() && goodSave();
+      // the newer save wins: an older save can never overwrite a newer one
+      allow update: if goodCode() && goodSave() && request.resource.data.t > resource.data.t;
+      allow delete: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
