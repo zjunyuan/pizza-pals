@@ -71,6 +71,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .rp{display:flex;justify-content:space-between;gap:8px;font-size:16px;padding:4px 0;border-bottom:1px solid #f0e6d2;align-items:center}.rp:last-child{border:0}.rchart{display:flex;gap:6px;align-items:flex-end;height:130px;margin:8px 0 2px;padding:0 4px}.rchart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:13px}.rchart i{display:block;width:70%;background:var(--blue);border-radius:6px 6px 0 0}.rchart span{color:#6b5a45}
 #dayCard{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;background:#fff;border:4px solid var(--cheese);border-radius:20px;padding:10px 18px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-size:clamp(15px,3.6vw,19px);box-shadow:0 6px 0 rgba(0,0,0,.18);max-width:94vw;animation:pop .4s}#dayCard>b{width:100%;text-align:center}#dayCard small{color:#6b5a45}.pos{color:#23803a}.neg{color:#c0392b}
 .up.pan{grid-template-columns:54px minmax(0,1fr)}.pig.fr{display:block;width:100%;height:10px;margin:4px 0;background:#eee3cf}.pig.fr i{background:#3fae5a}.packs button small{display:block;font-size:12px;color:#23803a}.up .packs button{min-height:50px;line-height:1.1}.up .packs button:disabled{opacity:.4}
+.gdone{opacity:.75}
 .book{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:16px;margin:6px 0}.book th,.book td{padding:7px 6px;text-align:right;border-bottom:1px solid #f0e6d2}.book th:first-child,.book td:first-child{text-align:left}.book tr.now{background:#fff6d6;font-weight:700}
 .econ{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.1);text-align:left}.erow{display:grid;grid-template-columns:7.2em 1fr auto;gap:8px;align-items:center;font-size:16px;margin:3px 0}.erow b{white-space:nowrap}.ebar{height:14px;background:#eee3cf;border-radius:8px;overflow:hidden;display:block}.ebar i{display:block;height:100%;border-radius:8px;transition:width .25s}.econ .small{margin-top:6px}
 .roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.role{background:#fff;border-radius:16px;padding:8px 4px;font-size:13px;font-weight:500;line-height:1.2;box-shadow:0 3px 0 rgba(0,0,0,.12);border:4px solid transparent;min-height:120px}
@@ -176,21 +177,22 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.2'; // bump on every republish
+const GAME_VERSION='3.3'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
 const DAY_LEN=150;
+const TOT_K=['sv','cash','cars','bonus','zc','regv','best'];
 const LOG_F=['s','sv','$','mco','mcx','mfo','mfx','zo','zx','zc','zd'];
 function dayNum(k){const p=String(k).split('-').map(Number);return p.length===3?Date.UTC(p[0],p[1]-1,p[2])/864e5:0}
-function logInc(f,n){if(!started||!S.log)return;const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();const e=S.log[k]||(S.log[k]={});e[f]=(e[f]||0)+(n==null?1:n);const ks=Object.keys(S.log);if(ks.length>21){ks.sort((a,b)=>dayNum(a)-dayNum(b));delete S.log[ks[0]]}}
+function logInc(f,n){if(!started||!S.log)return;const tk={sv:'sv','$':'cash',cars:'cars',mco:'bonus',mfo:'bonus',zo:'bonus',zc:'zc',regv:'regv'}[f];if(tk&&S.tot)S.tot[tk]=(S.tot[tk]||0)+(n==null?1:n);const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();const e=S.log[k]||(S.log[k]={});e[f]=(e[f]||0)+(n==null?1:n);const ks=Object.keys(S.log);if(ks.length>21){ks.sort((a,b)=>dayNum(a)-dayNum(b));delete S.log[ks[0]]}}
 function migrate(d){
   if(!d||typeof d!=='object')return clone(DEF);
   if(!(d.v>=2)){ // v1 -> v2: topping crates were added to the build list
@@ -213,7 +215,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -636,7 +638,7 @@ let rating=3;const rat={speed:3,clean:5,decor:2,critic:0};
 function calcRating(){
   const w=S.waits.length?S.waits.reduce((a,b)=>a+b,0)/S.waits.length:12;
   rat.speed=w<15?5:w<25?4:w<40?3:w<60?2:1;rat.clean=Math.max(1,5-dirtyCount());
-  rat.decor=Math.min(5,2+['balloons','fountain','statue'].filter(has).length);
+  rat.decor=Math.min(5,2+['balloons','fountain','statue'].filter(has).length+Math.floor(S.goals/3));
   rat.critic=S.critics.length?S.critics.reduce((a,b)=>a+b,0)/S.critics.length:0;
   const ps=[rat.speed,rat.clean,rat.decor];if(rat.critic)ps.push(rat.critic);
   rating=Math.max(1,Math.min(5,Math.round(ps.reduce((a,b)=>a+b,0)/ps.length*2)/2));
@@ -754,7 +756,7 @@ function update(dt){
     const tx=li===0?15.5:12.4;li++;
     const dx=tx-c.x;c.x+=Math.sign(dx)*Math.min(Math.abs(dx),dt*Math.max(1.2,Math.min(5,Math.abs(dx)*1.6)));
     if(Math.abs(dx)<.05&&tx===15.5){if(c.state!=='wait'){c.state='wait';if(!c.honk){c.honk=true;sfx('honk')}}}
-    if(c.state==='wait'&&orderDone(c)){c.state='go';c.heart=2;const amt=c.want.pz.reduce((a,t)=>a+priceOf(t),0)+5+(c.want.s?priceOf('s')*2+5:0)+(perk('driveDeals')?20:0);pile('drive',13.9,12.2).amt+=amt;floatText(WINDOW.x,WINDOW.y,1.8,'+$'+amt,'#bff0c4');addXP(6);sfx('serve');stat('drive');c.want.pz.forEach(t=>stat(t))}
+    if(c.state==='wait'&&orderDone(c)){c.state='go';logInc('cars');c.heart=2;const amt=c.want.pz.reduce((a,t)=>a+priceOf(t),0)+5+(c.want.s?priceOf('s')*2+5:0)+(perk('driveDeals')?20:0);pile('drive',13.9,12.2).amt+=amt;floatText(WINDOW.x,WINDOW.y,1.8,'+$'+amt,'#bff0c4');addXP(6);sfx('serve');stat('drive');c.want.pz.forEach(t=>stat(t))}
   });
   cars=cars.filter(c=>c.x<28);
   // ---- pet ----
@@ -852,6 +854,30 @@ function drawEventDeco(){if(!EV)return;const e=EV,cs=e.cols;
   // a few festive things on the lawn
   const sz=Math.round(26*SC);ctx.font=sz+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   [[18.4,4.2,0],[18.4,8.2,1],[18.4,11.6,2],[0.9,12.9,0]].forEach(([x,y,k],i)=>{const q=P(x,y,0);ctx.fillText(e.em[k],q[0],q[1]-Math.abs(Math.sin(T*1.5+i))*3*SC)})}
+/* ---------- goals board ---------- */
+const GOALS=[
+ ['Serve 50 customers','sv',50,'🌻','Flower beds',100],
+ ['Earn $2,000 in total','cash',2000,'⛱️','Sun umbrellas',150],
+ ['Serve 15 drive-thru cars','cars',15,'🚦','Traffic light',150],
+ ['Get 10 bonus answers right (maths or 🀄)','bonus',10,'📚','Book corner',200],
+ ['Serve regulars 10 times','regv',10,'🎏','Carp streamers',200],
+ ['Make $300 profit in one day','best',300,'🎠','Kiddie ride',250],
+ ['Serve 200 customers','sv',200,'🌈','Rainbow arch',300],
+ ['Serve 20 Chinese orders','zc',20,'🐉','Dragon statue',300],
+ ['Earn $10,000 in total','cash',10000,'🎡','Ferris wheel',500],
+ ['Serve 100 drive-thru cars','cars',100,'🚀','Rocket ride',500],
+ ['Make $1,000 profit in one day','best',1000,'🗽','Big statue',800],
+ ['Serve 1,000 customers','sv',1000,'🏰','Pizza castle',1000]];
+const DECO_POS=[[0.5,4.9],[8,-2.3],[0.5,8.3],[12,-2.3],[0.4,2.4],[5,-2.3],[0.9,0.4],[15,-2.3],[0.6,11.2],[10,-3.4],[13.6,-3.6],[6.5,-3.6]];
+function goalCheck(){if(!started||modalOpen||S.goals>=GOALS.length)return;const g=GOALS[S.goals];if((S.tot[g[1]]||0)<g[2])return;
+  const amt=Math.round(g[5]*TH().pay);S.goals++;addCash(amt);sfx('level');confetti(pl.x,pl.y,40);save();
+  openModal('<h2>🏆 Goal complete!</h2><p>'+g[0]+'</p><p style="font-size:64px;margin:4px">'+g[3]+'</p><p>You unlocked <b>'+g[4]+'</b> for your shop and won <b>$'+amt+'</b>!</p><button class="big" id="mClose">Yay! ✓</button>',()=>{$('mClose').onclick=closeModal})}
+function goalsTab(){const n=S.goals;
+  return'<p>Big missions! Each one adds a new decoration to your shop.</p>'+GOALS.map((g,i)=>{const have=Math.min(g[2],Math.floor(S.tot[g[1]]||0)),done=i<n,cur=i===n,lock=i>n+2;
+    if(lock)return'';return'<div class="up pan'+(done?' gdone':'')+'"><div class="ic">'+(done?g[3]:cur?'🎯':'🔒')+'</div><div><b>'+g[0]+'</b>'+(done?'<div class="small" style="margin:0">✅ Done! Unlocked '+g[4]+'</div>':'<i class="pig fr"><i style="width:'+(have/g[2]*100).toFixed(0)+'%"></i></i><div class="small" style="margin:0">'+(g[1]==='cash'||g[1]==='best'?'$':'')+have.toLocaleString()+' / '+(g[1]==='cash'||g[1]==='best'?'$':'')+g[2].toLocaleString()+' · Prize: '+g[3]+' '+g[4]+'</div>')+'</div></div>'}).join('')+
+    '<p class="small">'+n+' of '+GOALS.length+' goals done.</p>'}
+function drawGoalDeco(){const n=Math.min(S.goals,GOALS.length);if(!n)return;const sz=Math.round(40*SC);ctx.font=sz+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  for(let i=0;i<n;i++){const[x,y]=DECO_POS[i],q=P(x,y,0);ctx.fillText(GOALS[i][3],q[0],q[1])}}
 /* ---------- customer stories: regulars ---------- */
 const REGS=[
  {id:'tan',name:'Uncle Tan',skin:'#e9b48a',hair:'#dedede',shirt:'#5bc0eb',long:false,fav:{pz:['p'],s:1},say:'Pepperoni and a cold soda, like always!',story:['I fix bicycles down the road.','My grandson says your pizza is the best!','I told all my friends about you. You\'re famous now!']},
@@ -867,7 +893,7 @@ const favTxt=f=>{const n={c:'cheese',p:'pepperoni',v:'veggie'},cnt={};f.pz.forEa
 const favOK=r=>r.fav.pz.every(t=>t==='c'||has(t==='p'?'pep':'veg'))&&(!r.fav.s||has('soda'));
 function maybeRegular(c){if(S.lvl<2||Math.random()>.18)return;const here=customers.map(x=>x.reg),pool=REGS.filter(r=>favOK(r)&&!here.includes(r.id));if(!pool.length)return;const r=pick(pool);
   Object.assign(c,{reg:r.id,skin:r.skin,hair:r.hair,shirt:r.shirt,long:r.long,zh:false,kind:r.kid?'kid':r.granny?'granny':'',want:{pz:r.fav.pz.slice(),s:r.fav.s}});const st=S.reg[r.id];c.usual=!!(st&&st.k)}
-function regServed(c){const r=regById(c.reg),st=S.reg[r.id]||(S.reg[r.id]={v:0,k:0});st.v++;let tip=0;
+function regServed(c){const r=regById(c.reg),st=S.reg[r.id]||(S.reg[r.id]={v:0,k:0});st.v++;logInc('regv');let tip=0;
   if(!st.k){st.k=1;toast('📒 New regular: '+r.name+'!');floatText(c.x,c.y,3.1,'💬 '+r.say,'#fff');hint('📒 '+r.name+' will come back!','Remember: '+favTxt(r.fav)+'. Check Shop → 👥 Regulars',8)}
   else if(c.usual&&c.qT<14){tip=Math.round(15*TH().pay);floatText(c.x,c.y,3.1,'❤️ You remembered! +$'+tip,'#ffe28a');sfx('level')}
   else floatText(c.x,c.y,3.1,'Thanks, chef!','#fff');
@@ -919,7 +945,7 @@ function costTick(){const p=TH().pay;for(const k in COST_BASE)COST[k]=Math.max(1
 function spend(n,why){if(!started||!S.day)return 0;const v=Math.max(0,Math.min(n,Math.floor(S.cash)));S.cash-=v;S.day[why]=(S.day[why]||0)+v;return v}
 function dayTick(dt){if(!S.day)return;S.day.t+=dt;if(S.day.t<DAY_LEN)return;
   const wage=helpers.length*COST.wage;let paid=0;for(let i=0;i<helpers.length;i++)paid+=spend(COST.wage,'wage');
-  const lost=spoilDay();const d={n:S.day.n,earn:Math.round(S.day.earn),ing:Math.round(S.day.ing),wage:Math.round(S.day.wage)};d.lost=lost;S.days.push({n:d.n,earn:d.earn,ing:d.ing,wage:d.wage});if(S.days.length>7)S.days.shift();
+  const lost=spoilDay();const _pr=S.day.earn-S.day.ing-S.day.wage;if(_pr>(S.tot.best||0))S.tot.best=_pr;const d={n:S.day.n,earn:Math.round(S.day.earn),ing:Math.round(S.day.ing),wage:Math.round(S.day.wage)};d.lost=lost;S.days.push({n:d.n,earn:d.earn,ing:d.ing,wage:d.wage});if(S.days.length>7)S.days.shift();
   S.day={n:d.n+1,t:0,earn:0,ing:0,wage:0};nextWx();save();showDayCard(d)}
 let dayCardT=0;
 function showDayCard(d){const sp=d.ing+d.wage,pr=d.earn-sp,el=$('dayCard');
@@ -1106,7 +1132,7 @@ function render(){
   // piles shadows etc drawn in list
   const hg=TH().hedge;for(let y=.6;y<12.6;y+=1.6){const q=P(2.2,y,0);ell(q[0],q[1]-8*SC,16*SC,11*SC,hg[0]);ell(q[0]+6*SC,q[1]-13*SC,10*SC,8*SC,hg[1])}
   TREES.forEach(([x,y])=>S.town==='beach'?drawPalm(x,y):S.town==='snow'?drawPine(x,y):drawTree(x,y));
-  drawBackWalls();drawEventDeco();
+  drawBackWalls();drawEventDeco();drawGoalDeco();
   if(design)drawDesign(0);
   const L=[];const add=(d,f)=>L.push({d,f});
   BOLLARDS.forEach(x=>add(x+15.1,()=>drawBollard(x)));
@@ -1527,7 +1553,7 @@ function openUpgrades(){openShop('up')}
 function openShop(tab){
   if(!has('counter')){sfx('nope');toast('Build the Counter first!');return}
   shopTab=tab||shopTab;
-  const tabs=[['up','⬆️ Upgrades'],['price','🏷️ Prices'],['stock','🥫 Stock'],['book','📒 Day book'],['staff','🧑‍🍳 Helpers'],['reg','👥 Regulars'],['design','🛠️ Design']];
+  const tabs=[['up','⬆️ Upgrades'],['price','🏷️ Prices'],['stock','🥫 Stock'],['book','📒 Day book'],['staff','🧑‍🍳 Helpers'],['reg','👥 Regulars'],['goals','🏆 Goals'],['design','🛠️ Design']];
   let body='';
   if(shopTab==='up'){
     if(!has('booth'))body='<p>Build the <b>Upgrade Booth</b> to buy upgrades!</p>';
@@ -1539,6 +1565,7 @@ function openShop(tab){
     const items=[['c','🧀','Cheese pizza']].concat(has('pep')?[['p','🍕','Pepperoni pizza']]:[],has('veg')?[['v','🥦','Veggie pizza']]:[],has('soda')?[['s','🥤','Soda']]:[]);
     body='<p>Cheap prices bring <b>more customers</b>. High prices bring <b>fewer customers</b>, but each one pays more. Find the best mix!</p><div class="econ" id="econ"></div>'+items.map(([k,ic,n])=>
       '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><div class="pseg" role="radiogroup" aria-label="'+n+' price">'+[-2,-1,0,1,2].map(v=>'<button data-p="'+k+'" data-v="'+v+'" class="'+(S.prices[k]===v?'on':'')+'" aria-label="'+PRICE_NAMES[v+2]+'">$'+priceAt(k,v)+'</button>').join('')+'</div><div class="pn" id="pn'+k+'">'+priceLbl(S.prices[k])+'</div></div></div>').join('');
+  }else if(shopTab==='goals'){body=goalsTab();
   }else if(shopTab==='reg'){body=regTab();
   }else if(shopTab==='stock'){body=stockTab();
   }else if(shopTab==='book'){body=bookTab();
@@ -1726,7 +1753,7 @@ addEventListener('resize',resize);addEventListener('orientationchange',()=>{setT
 let lastT=performance.now(),rateT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;stTick(now);costTick();dayCardTick(dt);
   if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L);else if(EV&&!S.ev[EV.key]&&T>2.5)evOffer();else if(S.zh!=='off'&&!zhCardSeen&&!stClosed&&!design&&S.zhDay!==today()&&T>4)openZhCard()}
-  if(started&&!paused&&!modalOpen&&!design&&!stClosed){update(dt);S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
+  if(started&&!paused&&!modalOpen&&!design&&!stClosed){update(dt);goalCheck();S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
   else T+=dt;
   render();hud();requestAnimationFrame(frame)}
 
