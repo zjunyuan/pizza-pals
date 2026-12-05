@@ -184,7 +184,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='6.5'; // bump on every republish
+const GAME_VERSION='6.6'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -2224,7 +2224,7 @@ function openShop(tab){
     if(m.querySelector('[data-patio]'))m.querySelector('[data-patio]').onclick=()=>{const c=Math.round(600*TH().pay);if(S.cash<c)return sfx('nope');S.cash-=c;S.patio=1;buildSolids();sfx('unlock');confetti(pl.x,pl.y,30);toast('⛱️ Patio open!');save();openShop('design')};
     if(m.querySelector('[data-fur]'))m.querySelector('[data-fur]').onclick=()=>{const f=S.fur||0;if(f>=2)return;const c=Math.round(FUR_T[f+1][2]*TH().pay);if(S.cash<c)return sfx('nope');S.cash-=c;S.fur=f+1;sfx('unlock');confetti(pl.x,pl.y,30);toast(FUR_T[S.fur][0]+' '+FUR_T[S.fur][1]+' furniture!');save();openShop('design')};
     if($('bLayReset'))$('bLayReset').onclick=()=>{resetLayout();openShop('design')};
-    recBind(m);m.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>labBuy(b.dataset.rs));m.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>machBuy(b.dataset.mb));
+    if(shopTab==='rec')recBind(m);if(shopTab==='lab')m.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>labBuy(b.dataset.rs));m.querySelectorAll('[data-mb]').forEach(b=>b.onclick=()=>machBuy(b.dataset.mb));
     if(m.querySelector('[data-till]'))m.querySelector('[data-till]').onclick=()=>{const l=S.till||0;if(l>=3)return;const c=Math.round(TILL_C[l]*TH().pay);if(S.cash<c)return sfx('nope');S.cash-=c;S.till=l+1;sfx('unlock');confetti(pl.x,pl.y,20);toast(l?'🧾 Till upgraded!':'🧾 Cash till ready!');save();openShop('mach')};
     if(m.querySelector('[data-uni]'))m.querySelector('[data-uni]').onclick=()=>{const c=Math.round(250*TH().pay);if(S.cash<c)return sfx('nope');S.cash-=c;S.uni=1;sfx('unlock');confetti(pl.x,pl.y,20);toast('👕 Smart new uniforms!');save();openShop('staff')};
     if(m.querySelector('[data-sroom]'))m.querySelector('[data-sroom]').onclick=()=>{const c=Math.round(400*TH().pay);if(S.cash<c)return sfx('nope');S.cash-=c;S.ms.sroom=1;placeAll();buildSolids0();if(!layoutOK('sroom',layPos('sroom'))){const q=nearOK('sroom',layPos('sroom'),6);if(q)S.layout.sroom=q}placeAll();buildSolids();sfx('unlock');confetti(pl.x,pl.y,20);toast('🛋️ Staff room built!');save();openShop('staff')};
