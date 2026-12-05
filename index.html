@@ -51,6 +51,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .fin{width:100%;min-height:50px;border-radius:14px;border:3px solid #e6d7bd;padding:10px;font-size:18px;font-family:inherit;text-align:center;background:#fff}.fin.code{min-height:70px;font-size:13px;text-align:left;word-break:break-all;margin-top:8px}
 .big.blue{background:#3d8fd6;box-shadow:0 5px 0 #2f74b3}
 .pig{display:inline-block;width:70px;height:12px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden;flex:none}.pig i{display:block;height:100%;background:#ff8fb8;border-radius:8px}
+#zhBtn{position:fixed;left:max(12px,env(safe-area-inset-left));top:calc(50% + 70px);z-index:5;background:#fff;border:4px solid #e8453c;border-radius:22px;padding:8px 12px;font-size:30px;display:flex;flex-direction:column;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:wig 1.2s infinite}#zhBtn b,#zhSayBtn b{font-size:14px}
+#zhSayBtn{position:fixed;right:max(12px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:5;background:#fff;border:4px solid #e8453c;border-radius:22px;padding:8px 12px;font-size:28px;display:flex;flex-direction:column;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.18)}
+.zhBig{font-size:72px;font-weight:700;line-height:1.1;margin:4px 0;font-family:'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif}.py{font-size:22px;color:#c0392b;font-weight:700;min-height:28px}.zhOpts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}.zhOpts button{min-height:84px;border-radius:18px;background:#fff;font-size:44px;box-shadow:0 4px 0 rgba(0,0,0,.15)}.zhOpts button.t{font-size:30px;font-weight:700}.zhOpts button.t small{display:block;font-size:14px;color:#c0392b}.zhOpts button:disabled{opacity:.35}.say{background:#fff;border-radius:50%;width:56px;height:56px;font-size:28px;box-shadow:0 3px 0 rgba(0,0,0,.15);vertical-align:middle;margin-left:8px}.streak{display:flex;gap:6px;justify-content:center;margin:8px 0}.streak i{width:26px;height:26px;border-radius:50%;background:#eee3cf;display:grid;place-items:center;font-style:normal;font-size:15px}.streak i.on{background:#e8453c;color:#fff}
 #mathBtn{position:fixed;left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:5;background:#fff;border:4px solid var(--cheese);border-radius:22px;padding:8px 12px;font-size:30px;display:flex;flex-direction:column;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:wig 1.2s infinite}
 #mathBtn b{font-size:14px}@keyframes wig{0%,100%{transform:translateY(-50%) rotate(0)}50%{transform:translateY(-50%) rotate(-5deg) scale(1.06)}}
 .big2{font-size:24px;color:#e8453c}.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;background:#fff6d6;border-radius:16px;padding:8px;margin:6px 0}.tray.give{background:none}
@@ -145,7 +148,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 </div>
 
 <div id="designBar" class="hide"><b>🛠️ Drag things to move them!</b><button id="bDesignDone">Done ✓</button></div>
-<button id="mathBtn" class="hide" aria-label="Maths bonus"></button>
+<button id="mathBtn" class="hide" aria-label="Maths bonus"></button><button id="zhBtn" class="hide" aria-label="Chinese bonus"></button><button id="zhSayBtn" class="hide" aria-label="Hear the Chinese order">🔊<b>听 tīng</b></button>
 <div id="tip" class="hide"></div>
 <div id="toast"></div>
 
@@ -168,14 +171,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='2.5'; // bump on every republish
+const GAME_VERSION='2.6'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,name:'',st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -191,7 +194,7 @@ function migrate(d){
   // v2 -> v3 adds daily challenges, prize hats and the shop rating; new fields start empty
   if(d.daily&&typeof d.daily==='object'&&Array.isArray(d.daily.list)){o.daily.day=String(d.daily.day||'').slice(0,12);o.daily.bonus=d.daily.bonus?1:0;
     o.daily.list=d.daily.list.filter(q=>q&&DAILY.some(x=>x.k===q.k)).slice(0,3).map(q=>({k:q.k,n:Math.floor(num(q.n,1,1,9999)),p:num(q.p,0),c:q.c?1:0}))}
-  if(Array.isArray(d.owned))o.owned=d.owned.filter(h=>[4,5,6].includes(h));
+  if(Array.isArray(d.owned))o.owned=d.owned.filter(h=>[4,5,6,7].includes(h));
   if(Array.isArray(d.waits))o.waits=d.waits.map(w=>num(w,10,0,999)).slice(-10);
   if(Array.isArray(d.critics))o.critics=d.critics.map(w=>num(w,3,1,5)).slice(-5);
   // v3 -> v4 adds menu prices and helper spots (old saves keep their baker)
@@ -201,7 +204,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -214,7 +217,7 @@ function migrate(d){
   o.cash=num(d.cash,DEF.cash);o.xp=num(d.xp,0);o.lvl=Math.floor(num(d.lvl,1,1,999));
   o.n=Math.floor(num(d.n,0,0,CHAIN.length));o.paid=num(d.paid,0);
   o.up={cap:Math.floor(num(d.up&&d.up.cap,0,0,4)),spd:Math.floor(num(d.up&&d.up.spd,0,0,4)),turbo:Math.floor(num(d.up&&d.up.turbo,0,0,4))};
-  o.look={hat:Math.floor(num(d.look&&d.look.hat,1,0,6)),shirt:Math.floor(num(d.look&&d.look.shirt,0,0,4)),pet:Math.floor(num(d.look&&d.look.pet,0,0,1))};
+  o.look={hat:Math.floor(num(d.look&&d.look.hat,1,0,7)),shirt:Math.floor(num(d.look&&d.look.shirt,0,0,4)),pet:Math.floor(num(d.look&&d.look.pet,0,0,1))};
   o.mute=!!d.mute;o.tut=Math.floor(num(d.tut,0,0,99));o.last=num(d.last,0,0,1e15);o.pend=num(d.pend,0);o.mt=num(d.mt,o.last,0,1e15);
   if(o.look.hat>=4&&!o.owned.includes(o.look.hat))o.look.hat=1;
   o.v=SAVE_V;return o;
@@ -244,7 +247,7 @@ const CHAIN=[
 ];
 const IDX={};CHAIN.forEach((c,i)=>IDX[c.id]=i);
 const has=id=>S.n>IDX[id];
-const HATS=['Red Cap','Chef Hat','Gold Crown','Party Hat','Bunny Ears','Pizza Hat','Wizard Hat'];
+const HATS=['Red Cap','Chef Hat','Gold Crown','Party Hat','Bunny Ears','Pizza Hat','Wizard Hat','Lantern Hat'];
 const SHIRTS=['#e8453c','#3d8fd6','#ffc93c','#9b5de5','#ff8fb8'];
 const CAP=[4,6,8,10,12],SPD=[3.4,4.0,4.6,5.2,5.8],OVT=[2.6,2.1,1.7,1.4,1.1],OVMAX=[5,6,7,8,10],UPCOST=[60,120,200,320];
 const SLOT=i=>i<4?{x:10,y:9.15+i*.95}:i===4?{x:10,y:13.0}:{x:10-(i-5)*.95,y:14.0};
@@ -378,6 +381,9 @@ function hat(type,s,col){
     ell(-3*s,-62*s,2.4*s,2.4*s,'#e8453c');ell(3.5*s,-60*s,2.2*s,2.2*s,'#e8453c');ell(0,-68*s,1.8*s,1.8*s,'#e8453c')}
   else if(type===6){ell(0,-51*s,15*s,4*s,'#3d3db8');ctx.beginPath();ctx.moveTo(-10*s,-51*s);ctx.lineTo(10*s,-51*s);ctx.lineTo(5*s,-78*s);ctx.closePath();ctx.fillStyle='#4b4bd6';ctx.fill();
     star(-2*s,-60*s,3.5*s,'#ffc93c');star(4*s,-68*s,2.6*s,'#ffc93c')}
+  else if(type===7){ell(0,-60*s,13*s,10*s,'#e8453c');ctx.strokeStyle='#b8231c';ctx.lineWidth=1.2*s;for(const k of[-6,0,6]){ctx.beginPath();ctx.ellipse(k*s*.9,-60*s,Math.max(1,(13-Math.abs(k))*s*.45),10*s,0,0,7);ctx.stroke()}
+    rrect(-8*s,-52*s,16*s,3.5*s,1.5*s);ctx.fillStyle='#ffc93c';ctx.fill();rrect(-8*s,-71.5*s,16*s,3.5*s,1.5*s);ctx.fill();ctx.fillRect(-.8*s,-76*s,1.6*s,5*s);ell(0,-77*s,2*s,2*s,'#ffc93c');
+    txt('福',0,-60*s,Math.round(9*s),'#ffc93c')}
   else{ctx.beginPath();ctx.moveTo(-9*s,-49*s);ctx.lineTo(9*s,-49*s);ctx.lineTo(0,-72*s);ctx.closePath();ctx.fillStyle='#9b5de5';ctx.fill();
     ctx.save();ctx.clip();ctx.fillStyle='#ffc93c';for(let i=0;i<4;i++)ctx.fillRect(-12*s,(-70+i*6)*s,24*s,2.4*s);ctx.restore();ell(0,-72*s,3.4*s,3.4*s,'#ff4f7b')}
 }
@@ -549,7 +555,7 @@ const rushBonus=c=>c.rush?(perk('rushPay')?15:5):0;
 function pickKind(){const r=Math.random();if(S.lvl>=3&&r<.07&&!customers.some(c=>c.kind==='critic'))return'critic';if(r<.27)return'kid';if(r<.42)return'granny';return''}
 function spawnCustomer(isRush){
   const soda=has('soda')&&Math.random()<.5*Math.max(.2,1-.3*S.prices.s),n=S.lvl>=4&&Math.random()<.3?2:1;
-  const c={x:-1.5-(isRush?rnd(0,1.5):0),y:14.0,path:[],state:'queue',rush:!!isRush,shirt:pick(SHIRTC),hair:pick(HAIRS),skin:pick(SKINS),long:Math.random()<.45,
+  const c={zh:S.zh!=='off'&&Math.random()<.3,x:-1.5-(isRush?rnd(0,1.5):0),y:14.0,path:[],state:'queue',rush:!!isRush,shirt:pick(SHIRTC),hair:pick(HAIRS),skin:pick(SKINS),long:Math.random()<.45,
     want:{pz:Array.from({length:n},randType),s:soda?1:0},got:{pz:[],s:0},t:0,face:1,phase:rnd(0,6),heart:0,sit:false,kind:pickKind(),qT:0,pat:25,tip:0};
   c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
   if(c.kind==='granny'){c.hair='#dedede';c.long=false;c.shirt=pick(['#c3a0f0','#9fd8cf','#7fb3e0'])}
@@ -567,6 +573,7 @@ function served(c){
   if(c.kind==='kid'&&c.qT<c.pat){tip+=10;stat('kidTip');floatText(c.x,c.y,2.6,'Speedy tip! ⚡','#ffc93c')}
   if(c.kind==='granny'){tip+=3;floatText(c.x,c.y,2.6,'Thank you, dear!','#fff')}
   if(c.kind==='critic'){tip+=10;criticReview(c)}
+  if(c.zh){const z=zhTip();tip+=z;S.zhOK=(S.zhOK||0)+1;floatText(c.x,c.y,3.1,'谢谢! xièxie +$'+z,'#ffe28a');zhSay('谢谢')}
   S.waits.push(Math.round(c.qT));if(S.waits.length>10)S.waits.shift();
   const fs=freeSeat();
   if(fs&&Math.random()<.7){const[t,s]=fs;s.occ=c;c.table=t;c.seat=s;c.state='toSeat';c.tip=tip;c.path=s.ap.map(p=>p.slice())}
@@ -722,7 +729,7 @@ function update(dt){
     else if(c.state==='leave'){if(followPath(c,c.spd+.2,dt))customers.splice(i,1)}
   }
   // ---- helper chef ----
-  updateMath(dt);syncTick(dt);
+  updateMath(dt);updateZh(dt);syncTick(dt);
   helpers.forEach(h=>h.role==='cleaner'?updateCleaner(dt,h):h.role==='runner'?updateRunner(dt,h):updateHelper(dt,h));
   if(has('table1')&&!S.designed&&!designHinted&&S.tut>=99){designHinted=1;hint('🛠️ New! Design your shop','Open the Shop and tap Design',8)}
   if(townDone(S.town)&&TOWNS[S.town==='city'?'beach':'snow']&&!S.townsOpen.includes(S.town==='city'?'beach':'snow')&&!mapHinted){mapHinted=1;hint('🗺️ A new town is waiting!','Tap the map button to open a new shop',9)}
@@ -953,7 +960,8 @@ function drawMirror(){
   poly([[15.85,9.85,.5],[16.05,9.85,1.25],[16.15,9.85,1.25],[15.95,9.85,.5]],'rgba(255,255,255,.7)');
   const pd=P(MIRROR.x,MIRROR.y,.02);ell(pd[0],pd[1],TW*.28,TW*.14,'rgba(255,143,184,.45)');
   const q=P(16.1,9.7,1.9+.06*Math.sin(T*3));ctx.font=Math.round(20*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('👕',q[0],q[1])}
-function bubble(x,y,items){
+function bubble(x,y,items,zh){
+  if(zh)return zhBubble(x,y,items);
   const s=SC*1.2,w=(items.length*30+10)*s,h=30*s;rrect(x-w/2,y-h,w,h,12*s);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=2;ctx.stroke();
   ctx.beginPath();ctx.moveTo(x-6*s,y);ctx.lineTo(x,y+8*s);ctx.lineTo(x+6*s,y);ctx.fillStyle='#fff';ctx.fill();
   items.forEach((it,i)=>{const cx=x-w/2+20*s+i*30*s,cy=y-h/2;
@@ -1006,9 +1014,9 @@ function render(){
   add(pl.x+pl.y,()=>{const q=P(pl.x,pl.y,0);ctx.save();if(pl.bounce>0){ctx.translate(q[0],q[1]);ctx.scale(1+pl.bounce*.06,1-pl.bounce*.06);ctx.translate(-q[0],-q[1])}
     person(q[0],q[1],{shirt:SHIRTS[S.look.shirt],skin:'#f6c99f',hat:S.look.hat,apron:true,face:pl.face,phase:pl.phase,moving:pl.mv,pz:pl.pz,s2:pl.s,s:SC*1.1});ctx.restore();
     const cap=capNow(),np=pl.pz.length;if(np>=cap||pl.s>=cap&&np===0){txt('FULL!',q[0],q[1]-(np*4.6+60)*SC*1.1-10*SC,Math.round(15*SC),'#ffc93c','#7a3b00')}});
-  L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(design)drawDesign(1);if(S.town==='snow')drawSnowfall();
+  L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(design)drawDesign(1);if(S.town==='snow'||new Date().getMonth()===11)drawSnowfall();
   // overlays
-  customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});bubble(q[0],q[1],it)}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
+  customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});bubble(q[0],q[1],it,c.zh)}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
     if(c.state==='queue'&&c.kind==='kid'&&c.qT<c.pat){const q=P(c.x,c.y,1.45);ctx.beginPath();ctx.arc(q[0]-16*SC,q[1],7*SC,-Math.PI/2,-Math.PI/2+(1-c.qT/c.pat)*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke();txt('⚡',q[0]-16*SC,q[1],Math.round(9*SC),'#ffc93c')}
     if(c.state==='queue'&&c.kind==='critic'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('📝',q[0]-16*SC,q[1])}
     if(c.heart>0){const q=P(c.x,c.y,2.0+(1.6-c.heart)*.5);ctx.globalAlpha=Math.min(1,c.heart);heart(q[0]-8*SC,q[1],SC*1.2);heart(q[0]+9*SC,q[1]-8*SC,SC*.9,'#ff8fb8');ctx.globalAlpha=1}
@@ -1130,6 +1138,69 @@ function openSaveCode(msg){
 
 /* ================= LEARNING: change, fractions (optional, grown-ups pick the level) ================= */
 const MATH_LV=[['off','Off'],['easy','Easy'],['med','Medium'],['hard','Hard']];
+/* ---------- Mandarin practice (simplified characters) ---------- */
+const ZH_LV=[['off','Off'],['p1','P1'],['p2','P2'],['p3','P3']];
+const ZH_FOOD={c:['芝士','zhīshì','cheese'],p:['香肠','xiāngcháng','sausage'],v:['蔬菜','shūcài','vegetables'],s:['汽水','qìshuǐ','soda']};
+const ZH_WORDS={
+ p1:[['猫','māo','🐱','cat'],['狗','gǒu','🐶','dog'],['鱼','yú','🐟','fish'],['鸟','niǎo','🐦','bird'],['牛','niú','🐮','cow'],['马','mǎ','🐴','horse'],['羊','yáng','🐑','sheep'],['花','huā','🌸','flower'],['树','shù','🌳','tree'],['月','yuè','🌙','moon'],['日','rì','☀️','sun'],['水','shuǐ','💧','water'],['火','huǒ','🔥','fire'],['山','shān','⛰️','mountain'],['车','chē','🚗','car'],['书','shū','📖','book'],['手','shǒu','✋','hand'],['口','kǒu','👄','mouth'],['目','mù','👁️','eye'],['人','rén','🧍','person'],['大','dà','🐘','big'],['小','xiǎo','🐭','small'],['雨','yǔ','🌧️','rain'],['星','xīng','⭐','star']],
+ p2:[['苹果','píngguǒ','🍎','apple'],['香蕉','xiāngjiāo','🍌','banana'],['西瓜','xīguā','🍉','watermelon'],['面包','miànbāo','🍞','bread'],['牛奶','niúnǎi','🥛','milk'],['鸡蛋','jīdàn','🥚','egg'],['蛋糕','dàngāo','🎂','cake'],['米饭','mǐfàn','🍚','rice'],['面条','miàntiáo','🍜','noodles'],['雨伞','yǔsǎn','☂️','umbrella'],['飞机','fēijī','✈️','aeroplane'],['雪人','xuěrén','⛄','snowman'],['星星','xīngxing','⭐','star'],['太阳','tàiyáng','☀️','sun'],['月亮','yuèliang','🌙','moon'],['熊猫','xióngmāo','🐼','panda'],['老虎','lǎohǔ','🐯','tiger'],['兔子','tùzi','🐰','rabbit'],['小鸟','xiǎoniǎo','🐦','little bird'],['眼睛','yǎnjing','👀','eyes'],['衣服','yīfu','👕','clothes'],['鞋子','xiézi','👟','shoes'],['汽车','qìchē','🚗','car'],['书包','shūbāo','🎒','school bag']],
+ p3:[['医生','yīshēng','🧑‍⚕️','doctor'],['警察','jǐngchá','👮','police officer'],['厨师','chúshī','🧑‍🍳','chef'],['学校','xuéxiào','🏫','school'],['医院','yīyuàn','🏥','hospital'],['自行车','zìxíngchē','🚲','bicycle'],['火车','huǒchē','🚆','train'],['电脑','diànnǎo','💻','computer'],['电话','diànhuà','📞','telephone'],['草莓','cǎoméi','🍓','strawberry'],['葡萄','pútao','🍇','grapes'],['蝴蝶','húdié','🦋','butterfly'],['恐龙','kǒnglóng','🦕','dinosaur'],['彩虹','cǎihóng','🌈','rainbow'],['足球','zúqiú','⚽','football'],['游泳','yóuyǒng','🏊','swimming'],['唱歌','chànggē','🎤','singing'],['睡觉','shuìjiào','😴','sleeping'],['下雨','xiàyǔ','🌧️','raining'],['礼物','lǐwù','🎁','present'],['冰淇淋','bīngqílín','🍦','ice cream'],['巧克力','qiǎokèlì','🍫','chocolate'],['图书馆','túshūguǎn','📚','library'],['公园','gōngyuán','🏞️','park']]};
+const ZH_D='零一二三四五六七八九',ZH_DP=['líng','yī','èr','sān','sì','wǔ','liù','qī','bā','jiǔ'];
+function zhNum(n){if(n<10)return[ZH_D[n],ZH_DP[n]];const t=Math.floor(n/10),u=n%10;return[(t>1?ZH_D[t]:'')+'十'+(u?ZH_D[u]:''),((t>1?ZH_DP[t]+' ':'')+'shí'+(u?' '+ZH_DP[u]:''))]}
+const zhTip=()=>Math.round(({p1:5,p2:8,p3:12}[S.zh]||5)*TH().pay);
+const zhPyOn=()=>S.zh==='p1';
+const ZH_OK=(()=>{try{return'speechSynthesis'in window}catch(e){return false}})();
+function zhSay(t){if(!ZH_OK||S.mute)return;try{const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=.75;const v=speechSynthesis.getVoices().find(v=>/^zh(-|_)?(CN|Hans)/i.test(v.lang))||speechSynthesis.getVoices().find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+const zhSayBtn=t=>ZH_OK?'<button class="say" data-say="'+t+'" aria-label="Listen">🔊</button>':'';
+function bindSay(root){root.querySelectorAll('[data-say]').forEach(b=>b.onclick=e=>{e.stopPropagation();zhSay(b.dataset.say)});const pb=root.querySelector('#pyShow');if(pb)pb.onclick=()=>{root.querySelectorAll('.pyH').forEach(x=>x.style.visibility='visible');pb.remove()}}
+const pyTag=(py,cls)=>'<span class="'+(cls||'py')+(zhPyOn()?'':' pyH')+'" style="visibility:'+(zhPyOn()?'visible':'hidden')+'">'+py+'</span>';
+const pyBtn=()=>zhPyOn()?'':'<button class="ghost" id="pyShow">👀 Show pinyin</button>';
+function zhOrder(c){const cnt={};c.want.pz.forEach(t=>cnt[t]=(cnt[t]||0)+1);
+  const parts=Object.entries(cnt).map(([t,n])=>(n===2?'两':'一')+'个'+ZH_FOOD[t][0]+'披萨');if(c.want.s)parts.push('一杯汽水');return'我要'+(parts.length>1?parts.slice(0,-1).join('、')+'和'+parts[parts.length-1]:parts[0])}
+function zhBubble(x,y,items){
+  const s=SC*1.2,iw=46,w=(items.length*iw+10)*s,h=(zhPyOn()?40:32)*s;rrect(x-w/2,y-h,w,h,12*s);ctx.fillStyle='#fff8e8';ctx.fill();ctx.strokeStyle='#e8453c';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-6*s,y);ctx.lineTo(x,y+8*s);ctx.lineTo(x+6*s,y);ctx.fillStyle='#fff8e8';ctx.fill();
+  items.forEach((it,i)=>{const cx=x-w/2+5*s+iw*s*(i+.5),cy=y-h+(zhPyOn()?15:16)*s,f=ZH_FOOD[it.k];
+    ctx.globalAlpha=it.done?.35:1;txt(f[0],cx,cy,Math.round(15*s),'#2b2118');if(zhPyOn())txt(f[1],cx,cy+15*s,Math.round(8*s),'#c0392b');ctx.globalAlpha=1;
+    if(it.done)txt('✓',cx+16*s,cy-6*s,Math.round(13*s),'#23803a')})}
+let zhT=55,zhOn=false,zhKind='word',zhQ=null,zhCardSeen=false;
+function updateZh(dt){
+  const front=customers.find(c=>c.zh&&c.state==='queue'&&queue.indexOf(c)>=0&&queue.indexOf(c)<4);$('zhSayBtn').classList.toggle('hide',!front||!ZH_OK||S.zh==='off');zhFront=front;
+  if(S.zh==='off'||!has('counter')||rush.on){if(zhOn&&S.zh==='off')setZh(false);return}
+  if(zhOn){zhT-=dt;if(zhT<=0)setZh(false);return}
+  if(mathOn)return;zhT-=dt;if(zhT<=0){zhKind=Math.random()<.65?'word':'count';zhT=35;setZh(true);sfx('serve')}}
+let zhFront=null;
+function setZh(on){zhOn=on;if(!on)zhT=rnd(50,80);const b=$('zhBtn');b.classList.toggle('hide',!on);if(on)b.innerHTML='🀄<b>'+(zhKind==='word'?'认字 words':'数数 count')+'</b>'}
+function mkZhWord(){const L=ZH_WORDS[S.zh]||ZH_WORDS.p1,w=pick(L),opts=[w];while(opts.length<3){const o=pick(L);if(!opts.includes(o)&&o[2]!==w[2])opts.push(o)}return{kind:'word',w,opts:opts.sort(()=>Math.random()-.5),tries:0}}
+function mkZhCount(){let n,show;if(S.zh==='p1'){n=Math.floor(rnd(1,11));show=1}else if(S.zh==='p2'){n=Math.floor(rnd(8,21));show=1}else{n=Math.floor(rnd(21,100));show=0}
+  const opts=[n];while(opts.length<3){const m=Math.max(1,n+pick([-3,-2,-1,1,2,3,10,-10]));if(!opts.includes(m)&&m<100)opts.push(m)}return{kind:'count',n,show,opts:opts.sort(()=>Math.random()-.5),tries:0}}
+function openZh(){if(!zhOn||design)return;setZh(false);zhQ=zhKind==='word'?mkZhWord():mkZhCount();sfx('tap');drawZh()}
+function drawZh(msg){const q=zhQ;let h;
+  if(q.kind==='word'){h='<h2>🀄 Which picture?</h2><div><span class="zhBig">'+q.w[0]+'</span>'+zhSayBtn(q.w[0])+'</div>'+pyTag(q.w[1])+pyBtn()+
+    '<div class="zhOpts">'+q.opts.map((o,i)=>'<button data-zo="'+i+'"'+(q.bad&&q.bad.includes(i)?' disabled':'')+'>'+o[2]+'</button>').join('')+'</div>'}
+  else{const pics=q.show?'<p style="font-size:'+(q.n>12?26:34)+'px;line-height:1.25;margin:6px 0">'+'🍕'.repeat(q.n)+'</p>':'<p class="zhBig" style="font-family:inherit">'+q.n+'</p>';
+    h='<h2>🀄 '+(q.show?'How many pizzas? 数一数':'Which is this number?')+'</h2>'+pics+pyBtn()+
+    '<div class="zhOpts">'+q.opts.map((o,i)=>{const z=zhNum(o);return'<button class="t" data-zo="'+i+'"'+(q.bad&&q.bad.includes(i)?' disabled':'')+'>'+z[0]+'<small class="'+(zhPyOn()?'':'pyH')+'" style="visibility:'+(zhPyOn()?'visible':'hidden')+'">'+z[1]+'</small></button>'}).join('')+'</div>'}
+  h+='<p class="small" id="zhMsg">'+(msg||'Tap the right answer for a tip!')+'</p><button class="ghost" id="zhSkip">Skip</button>';
+  openModal(h,()=>{const m=$('mcard');bindSay(m);$('zhSkip').onclick=closeModal;
+    m.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.zo,o=q.opts[i],ok=q.kind==='word'?o===q.w:o===q.n;
+      if(ok){const t=zhTip();addCash(t);stat('cash',t);S.zhOK=(S.zhOK||0)+1;addXP(4);sfx('cash');confetti(pl.x,pl.y,24);const z=q.kind==='word'?q.w:[...zhNum(q.n),'🍕'];zhSay(z[0]);
+        $('mcard').innerHTML='<h2>太棒了! tài bàng le! 🎉</h2><p class="zhBig">'+z[0]+'</p><p class="py">'+z[1]+(q.kind==='word'?' = '+q.w[3]+' '+q.w[2]:' = '+q.n)+'</p><p>You earned a <b>$'+t+' tip</b>!</p><button class="big" id="mClose">Keep playing ✓</button>';$('mClose').onclick=closeModal}
+      else{sfx('nope');q.tries++;(q.bad=q.bad||[]).push(i);const key=q.kind==='word'?q.w[0]:zhNum(q.n)[0];S.zhMiss[key]=(S.zhMiss[key]||0)+1;
+        drawZh(q.kind==='word'?'Not quite! That one is '+o[3]+'. Try again!':'Not quite! That is '+o+'. Try again!');if(q.tries>=1)setTimeout(()=>{if($('mcard')){$('mcard').querySelectorAll('.pyH').forEach(x=>x.style.visibility='visible');const p=$('pyShow');p&&p.remove()}},10)}})})}
+/* daily character card + 7-day streak */
+const ZH_DAILY=ZH_WORDS.p1.concat(ZH_WORDS.p2.filter(w=>w[0].length===2).slice(0,12));
+function zhDailyWord(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);const L=S.zh==='p1'?ZH_WORDS.p1:S.zh==='p2'?ZH_WORDS.p2:ZH_WORDS.p3;return L[k%L.length]}
+function yday(){const d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function openZhCard(){zhCardSeen=true;const w=zhDailyWord(),st=S.zhDay===yday()?S.zhStreak:0,next=st+1;
+  openModal('<h2>今天的字 Today\'s word</h2><div><span class="zhBig">'+w[0]+'</span>'+zhSayBtn(w[0])+'</div><p class="py">'+w[1]+'</p><p style="font-size:44px;margin:2px">'+w[2]+'</p><p><b>'+w[3]+'</b></p>'+
+    '<div class="streak">'+[1,2,3,4,5,6,7].map(i=>'<i class="'+(i<=st?'on':'')+'">'+(i===7?'🏮':i)+'</i>').join('')+'</div><p class="small">Learn a word every day. 7 days in a row wins the <b>Lantern Hat</b> 🏮!</p><button class="big" id="zhLearn">学会了! I learned it (+$'+Math.round(20*TH().pay)+')</button><button class="ghost" id="zhLater">Later</button>',()=>{
+    bindSay($('mcard'));setTimeout(()=>zhSay(w[0]),300);$('zhLater').onclick=closeModal;
+    $('zhLearn').onclick=()=>{S.zhStreak=next;S.zhDay=today();const t=Math.round(20*TH().pay);addCash(t);addXP(4);sfx('cash');confetti(pl.x,pl.y,24);save();
+      if(next>=7&&!S.owned.includes(7)){S.owned.push(7);S.look.hat=7;save();openModal('<h2>7 days in a row! 🏮</h2><canvas id="prizeC" width="144" height="160" style="width:110px;height:122px"></canvas><p>You won the <b>Lantern Hat</b>! 你真棒! nǐ zhēn bàng!</p><button class="big" id="mClose">Wear it! ✓</button>',()=>{drawPreview($('prizeC'),7,null);$('mClose').onclick=closeModal})}
+      else{$('mcard').innerHTML='<h2>你真棒! 🎉</h2><p class="py">nǐ zhēn bàng! (You are great!)</p><p>🔥 <b>'+next+' day'+(next>1?'s':'')+'</b> in a row. See you tomorrow for a new word!</p><button class="big" id="mClose">Keep playing ✓</button>';$('mClose').onclick=closeModal}}})}
+function zhPick(){return'<div class="lbl">🀄 Mandarin practice</div><div class="seg">'+ZH_LV.map(([k,n])=>'<button data-zl="'+k+'" class="'+(S.zh===k?'on':'')+'">'+n+'</button>').join('')+'</div><p class="small">Simplified characters. P1: single characters, pinyin always shown. P2: two-character words, pinyin on request. P3: harder words and numbers up to 99. Chinese-speaking customers, word and counting bonuses, and a daily word card.</p>'}
+function bindZhPick(root){root.querySelectorAll('[data-zl]').forEach(b=>b.onclick=()=>{S.zh=b.dataset.zl;if(S.zh==='off')setZh(false);save();sfx('tap');root.querySelectorAll('[data-zl]').forEach(x=>x.classList.toggle('on',x.dataset.zl===S.zh))})}
 let mathT=45,mathOn=false,mathKind='change',mathQ=null;
 const NAMES=['Granny Rose','Leo','Mia','Mr. Chen','Zara','Sam','Priya','Ollie','Nana Lu','Max'];
 const money=v=>v%1?'$'+v.toFixed(2):'$'+v;
@@ -1219,7 +1290,7 @@ function drawPine(x,y){const q=P(x,y,0);ell(q[0],q[1],18*SC,8*SC,'rgba(0,0,0,.12
 function drawSea(){quadXY(-16,18.8,40,19.6,0,'#f4dfa0');quadXY(-16,19.6,40,40,0,'#5bc0eb');
   ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2.5*SC;for(let y=20.2;y<30;y+=1.3)for(let x=-14;x<38;x+=3){const o=Math.sin(T*1.5+y+x*.3)*.3,a=P(x+o,y),b=P(x+o+1.2,y);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke()}}
 function drawSnowfall(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.fillStyle='rgba(255,255,255,.9)';
-  for(let i=0;i<70;i++){const sx=((i*137.5+Math.sin(T*.7+i)*30)%W+W)%W,sy=((i*91.3+T*(28+i%5*8))%(H+20))-10;ctx.beginPath();ctx.arc(sx,sy,1.5+(i%3),0,7);ctx.fill()}}
+  for(let i=0,nf=S.town==='snow'?70:45;i<nf;i++){const sx=((i*137.5+Math.sin(T*.7+i)*30)%W+W)%W,sy=((i*91.3+T*(28+i%5*8))%(H+20))-10;ctx.beginPath();ctx.arc(sx,sy,1.5+(i%3),0,7);ctx.fill()}}
 
 /* ================= SHOP LAYOUT (design mode) ================= */
 const BOOTH={x0:13.4},DECO={fountain:[19.5,6.5],statue:[19.5,10.5]};
@@ -1470,8 +1541,8 @@ function stPick(){stDay();const used=Math.floor(S.st.used/60);
   return'<div class="lbl">⏰ Daily play limit</div><div class="seg st">'+ST_LIMS.map(m=>'<button data-st="'+m+'" class="'+(S.st.lim===m?'on':'')+'">'+(m?m+'m':'Off')+'</button>').join('')+'</div><p class="small" id="stInfo">Played today: <b>'+used+' min</b>'+(S.st.lim?'. Left today: <b>'+Math.max(0,Math.ceil(stLeft()/60))+' min</b>':'')+'. A friendly warning comes 5 minutes before closing. Nothing is lost when the shop closes.</p>'}
 function bindStPick(root){root.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.st.lim=+b.dataset.st;stWarn=0;save();sfx('tap');const r=root.querySelector('#gSt');if(r){r.innerHTML=stPick();bindStPick(root)}})}
 function openGrown(){
-  openModal('<h2>Grown-ups 🔒</h2><div id="gSt">'+stPick()+'</div><div id="gMath">'+mathPick()+'</div><div class="seg"><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
-    bindMathPick($('gMath'));bindStPick($('mcard'));$('gDone').onclick=closeModal;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
+  openModal('<h2>Grown-ups 🔒</h2><div id="gSt">'+stPick()+'</div><div id="gMath">'+mathPick()+'</div><div id="gZh">'+zhPick()+'</div><div class="seg"><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
+    bindMathPick($('gMath'));bindZhPick($('gZh'));bindStPick($('mcard'));$('gDone').onclick=closeModal;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
 }
 /* ---------- shop name (kid-safe, short) ---------- */
 const NAME_MAX=16,NAME_BAD=['poo','poop','butt','fart','stupid','dumb','idiot','hate','kill','sex','damn','hell','crap','shit','fuck','bitch','ass'];
@@ -1490,7 +1561,7 @@ function toggleMute(){S.mute=!S.mute;setVol();save()}
 $('bReset').onclick=()=>{initAudio();sfx('tap');grownGate(()=>confirmReset(1))};$('bGrown').onclick=()=>{sfx('tap');grownGate(openGrown)};
 $('bMap').onclick=()=>{initAudio();sfx('tap');openMap()};
 $('bFam').onclick=()=>{togglePause(false);openFamily()};$('bName').onclick=()=>{togglePause(false);openName()};$('bCode').onclick=()=>{togglePause(false);openSaveCode()};
-$('mathBtn').onclick=()=>{initAudio();openMath()};
+$('mathBtn').onclick=()=>{initAudio();openMath()};$('zhBtn').onclick=()=>{initAudio();openZh()};$('zhSayBtn').onclick=()=>{initAudio();if(zhFront)zhSay(zhOrder(zhFront))};
 $('bChef').onclick=()=>{initAudio();sfx('tap');openChef()};
 $('bDaily').onclick=()=>{initAudio();sfx('tap');openDaily()};
 $('rate').onclick=()=>{initAudio();sfx('tap');openRating()};
@@ -1508,7 +1579,7 @@ function resize(){const vv=window.visualViewport;W=Math.round(vv&&vv.scale<=1.01
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,200);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);addEventListener('pageshow',()=>{resize();setTimeout(resize,300)});addEventListener('load',()=>{setTimeout(resize,300);setTimeout(resize,1200)});
 let lastT=performance.now(),rateT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;stTick(now);
-  if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L)}
+  if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L);else if(S.zh!=='off'&&!zhCardSeen&&!stClosed&&!design&&S.zhDay!==today()&&T>4)openZhCard()}
   if(started&&!paused&&!modalOpen&&!design&&!stClosed){update(dt);S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
   else T+=dt;
   render();hud();requestAnimationFrame(frame)}
@@ -1541,7 +1612,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
