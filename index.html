@@ -76,6 +76,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.role{background:#fff;border-radius:16px;padding:8px 4px;font-size:13px;font-weight:500;line-height:1.2;box-shadow:0 3px 0 rgba(0,0,0,.12);border:4px solid transparent;min-height:120px}
 .role span{display:block;font-size:30px}.role b{display:block;font-size:15px;margin:2px 0}.role.on{border-color:var(--cheese);background:#fff6d6}.role:disabled{opacity:.5}
 .q{gap:8px;flex-wrap:wrap}
+#wxB{pointer-events:auto;background:#fff;border-radius:999px;padding:4px 10px;font-size:20px;box-shadow:0 3px 0 rgba(0,0,0,.15);min-height:36px;margin-right:6px}
 #rate{pointer-events:auto;background:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:16px;color:#e8a200;box-shadow:0 3px 0 rgba(0,0,0,.15);white-space:nowrap;min-height:36px}
 #rate b{color:var(--ink)}
 #bDaily{position:relative}#dBadge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;border-radius:11px;background:var(--red);color:#fff;font-style:normal;font-weight:700;font-size:14px;line-height:22px;border:2px solid #fff}
@@ -148,7 +149,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
     <button class="hb" id="bPause" aria-label="Pause"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="#2b2118"/><rect x="14" y="4" width="5" height="16" rx="2" fill="#2b2118"/></svg></button>
     <button class="hb" id="bUp" aria-label="Shop"><svg viewBox="0 0 24 24" style="width:24px;height:24px"><path d="M12 3l8 9h-5v9H9v-9H4z" fill="#e8453c" stroke="#7a2a10" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Shop</span></button>
   </div>
-  <div class="q"><button id="rate" aria-label="Shop stars"></button><div id="quest"></div></div>
+  <div class="q"><button id="rate" aria-label="Shop stars"></button><button id="wxB" aria-label="Weather"></button><div id="quest"></div></div>
 </div>
 
 <div id="designBar" class="hide"><b>🛠️ Drag things to move them!</b><button id="bDesignDone">Done ✓</button></div>
@@ -175,14 +176,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.0'; // bump on every republish
+const GAME_VERSION='3.1'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -212,7 +213,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -562,7 +563,7 @@ const rushBonus=c=>c.rush?(perk('rushPay')?15:5):0;
 
 function pickKind(){const r=Math.random();if(S.lvl>=3&&r<.07&&!customers.some(c=>c.kind==='critic'))return'critic';if(r<(EV&&EV.kids?.45:.27))return'kid';if(r<.42)return'granny';return''}
 function spawnCustomer(isRush){
-  const soda=has('soda')&&Math.random()<.5*Math.max(.2,1-.3*S.prices.s),n=S.lvl>=4&&Math.random()<.3?2:1;
+  const soda=has('soda')&&Math.random()<Math.min(.95,.5*Math.max(.2,1-.3*S.prices.s)*wxFx('soda')),n=S.lvl>=4&&Math.random()<.3?2:1;
   const c={zh:S.zh!=='off'&&Math.random()<.3,x:-1.5-(isRush?rnd(0,1.5):0),y:14.0,path:[],state:'queue',rush:!!isRush,shirt:pick(SHIRTC),hair:pick(HAIRS),skin:pick(SKINS),long:Math.random()<.45,
     want:{pz:Array.from({length:n},randType),s:soda?1:0},got:{pz:[],s:0},t:0,face:1,phase:rnd(0,6),heart:0,sit:false,kind:pickKind(),qT:0,pat:25,tip:0};
   c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
@@ -716,7 +717,7 @@ function update(dt){
   // ---- customers ----
   if(has('counter')&&has('door')){spawnT-=dt;const maxQ=rush.on?8:4;if(spawnT<=0&&queue.length<maxQ){spawnCustomer(rush.on);
     const decor=['balloons','fountain','statue'].filter(has).length;
-    spawnT=rush.on?rnd(.9,1.4):Math.max(2.0,(5.2-S.lvl*.12)*(1.25-(rating-1)*.125)*(perk('fanClub')?.8:1)*crowdFactor())*rnd(.8,1.2)}}
+    spawnT=rush.on?rnd(.9,1.4):Math.max(2.0,(5.2-S.lvl*.12)*(1.25-(rating-1)*.125)*(perk('fanClub')?.8:1)*crowdFactor()*wxFx('walk'))*rnd(.8,1.2)}}
   for(let i=customers.length-1;i>=0;i--){const c=customers[i];c.heart=Math.max(0,c.heart-dt);
     if(c.state==='queue'){
       const qi=queue.indexOf(c);let sl=SLOT(qi);if(c.y>13.4&&sl.y<13.4&&Math.abs(c.x-10)>.1)sl={x:10,y:14.0};
@@ -744,7 +745,7 @@ function update(dt){
   if(townDone(S.town)&&TOWNS[S.town==='city'?'beach':'snow']&&!S.townsOpen.includes(S.town==='city'?'beach':'snow')&&!mapHinted){mapHinted=1;hint('🗺️ A new town is waiting!','Tap the map button to open a new shop',9)}
   if(slotsNow()>lastSlots){if(lastSlots>0)hint('🧑‍🍳 New helper spot!','Open the Shop and pick a new helper',8);lastSlots=slotsNow();syncHelpers()}
   // ---- cars ----
-  if(has('drive')){carT-=dt;if(carT<=0&&cars.filter(c=>c.state!=='go').length<2){spawnCar();carT=rnd(12,18)}}
+  if(has('drive')){carT-=dt;if(carT<=0&&cars.filter(c=>c.state!=='go').length<2){spawnCar();carT=rnd(12,18)*wxFx('car')}}
   let li=0;
   cars.forEach(c=>{c.heart=Math.max(0,c.heart-dt);
     if(c.state==='go'){c.x+=dt*5.5;return}
@@ -849,6 +850,24 @@ function drawEventDeco(){if(!EV)return;const e=EV,cs=e.cols;
   // a few festive things on the lawn
   const sz=Math.round(26*SC);ctx.font=sz+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   [[18.4,4.2,0],[18.4,8.2,1],[18.4,11.6,2],[0.9,12.9,0]].forEach(([x,y,k],i)=>{const q=P(x,y,0);ctx.fillText(e.em[k],q[0],q[1]-Math.abs(Math.sin(T*1.5+i))*3*SC)})}
+/* ---------- weather and demand ---------- */
+const WX={sun:['☀️','Sunny','A nice day. A few more people walk in.',{walk:.9,car:1,soda:1}],
+  hot:['🥵','Hot','Very hot! Lots of people want a cold soda.',{walk:.95,car:1,soda:1.9}],
+  cloud:['⛅','Cloudy','A normal day.',{walk:1,car:1,soda:.9}],
+  rain:['🌧️','Rainy','Rain! Fewer people walk in, but lots more cars come to the drive-thru.',{walk:1.35,car:.55,soda:.7}],
+  snow:['❄️','Snowy','Snow day! Fewer walkers, more cars, and nobody wants cold soda.',{walk:1.3,car:.6,soda:.5}]};
+const wxFx=k=>WX[S.wx.now]?WX[S.wx.now][3][k]:1;
+function rollWx(){const t=S.town,r=Math.random();
+  if(t==='beach')return r<.45?'hot':r<.8?'sun':r<.9?'cloud':'rain';
+  if(t==='snow')return r<.4?'snow':r<.7?'cloud':r<.9?'sun':'rain';
+  return r<.3?'sun':r<.5?'hot':r<.75?'cloud':'rain'}
+function nextWx(){S.wx.now=S.wx.next;S.wx.next=rollWx();hudCache=''}
+function wxPill(){const w=WX[S.wx.now];return w[0]}
+function openWx(){const a=WX[S.wx.now],b=WX[S.wx.next];
+  openModal('<h2>Weather forecast</h2><div class="econ"><div class="rp"><span>Today: <b>'+a[0]+' '+a[1]+'</b></span></div><p class="small" style="margin:0 0 6px">'+a[2]+'</p><div class="rp"><span>Tomorrow: <b>'+b[0]+' '+b[1]+'</b></span></div><p class="small" style="margin:0">'+b[2]+'</p></div><p class="small">💡 Plan ahead! Buy soda syrup before a hot day. On rainy days, the drive-thru gets busy.</p><button class="big" id="mClose">OK ✓</button>',()=>{$('mClose').onclick=closeModal})}
+let rainDrops=null;
+function drawRain(){ctx.setTransform(DPR,0,0,DPR,0,0);ctx.strokeStyle='rgba(200,225,255,.55)';ctx.lineWidth=1.3;ctx.beginPath();
+  for(let i=0;i<60;i++){const sx=((i*173.3+T*60)%(W+40))-20,sy=((i*97.1+T*(420+i%4*60))%(H+40))-20;ctx.moveTo(sx,sy);ctx.lineTo(sx-4,sy+12)}ctx.stroke()}
 /* ---------- stock and waste ---------- */
 const PAN_K=['dough','pep','veg','soda'],FRIDGE=40;
 const PAN_INFO={dough:['🫓','Pizza dough',2],pep:['🍕','Sausage topping',1],veg:['🥦','Veggie topping',1],soda:['🥤','Soda syrup',1]};
@@ -873,11 +892,11 @@ function spend(n,why){if(!started||!S.day)return 0;const v=Math.max(0,Math.min(n
 function dayTick(dt){if(!S.day)return;S.day.t+=dt;if(S.day.t<DAY_LEN)return;
   const wage=helpers.length*COST.wage;let paid=0;for(let i=0;i<helpers.length;i++)paid+=spend(COST.wage,'wage');
   const lost=spoilDay();const d={n:S.day.n,earn:Math.round(S.day.earn),ing:Math.round(S.day.ing),wage:Math.round(S.day.wage)};d.lost=lost;S.days.push({n:d.n,earn:d.earn,ing:d.ing,wage:d.wage});if(S.days.length>7)S.days.shift();
-  S.day={n:d.n+1,t:0,earn:0,ing:0,wage:0};save();showDayCard(d)}
+  S.day={n:d.n+1,t:0,earn:0,ing:0,wage:0};nextWx();save();showDayCard(d)}
 let dayCardT=0;
 function showDayCard(d){const sp=d.ing+d.wage,pr=d.earn-sp,el=$('dayCard');
   el.innerHTML='<b>🌙 Day '+d.n+' done!</b><span>💰 Earned <b>$'+d.earn+'</b></span><span>🧾 Spent <b>$'+sp+'</b>'+(d.wage?' <small>(food $'+d.ing+', helpers $'+d.wage+')</small>':'')+'</span>'+(Object.keys(d.lost||{}).length?'<span>🗑️ Spoiled: '+Object.entries(d.lost).map(([k,n])=>n+' '+PAN_INFO[k][0]).join(' ')+'</span>':'')+'<span>'+(pr>=0?'😊 Profit':'🤔 Profit')+' <b class="'+(pr>=0?'pos':'neg')+'">'+(pr<0?'-$'+(-pr):'$'+pr)+'</b></span>';
-  el.classList.remove('hide');dayCardT=7;sfx('level')}
+  el.innerHTML+='<span>Next day: '+WX[S.wx.now][0]+' '+WX[S.wx.now][1]+'</span>';el.classList.remove('hide');dayCardT=7;sfx('level')}
 function dayCardTick(dt){if(dayCardT>0){dayCardT-=dt;if(dayCardT<=0)$('dayCard').classList.add('hide')}}
 function bookTab(){const rows=S.days.slice().reverse(),cur=S.day;
   const r=(n,e,i,w,now)=>{const sp=i+w,pr=e-sp;return'<tr'+(now?' class="now"':'')+'><td>'+(now?'Today':'Day '+n)+'</td><td>$'+Math.round(e)+'</td><td>$'+Math.round(sp)+'</td><td class="'+(pr>=0?'pos':'neg')+'">'+(pr<0?'-$'+Math.round(-pr):'$'+Math.round(pr))+'</td></tr>'};
@@ -1093,7 +1112,7 @@ function render(){
   add(pl.x+pl.y,()=>{const q=P(pl.x,pl.y,0);ctx.save();if(pl.bounce>0){ctx.translate(q[0],q[1]);ctx.scale(1+pl.bounce*.06,1-pl.bounce*.06);ctx.translate(-q[0],-q[1])}
     person(q[0],q[1],{shirt:SHIRTS[S.look.shirt],skin:'#f6c99f',hat:S.look.hat,apron:true,face:pl.face,phase:pl.phase,moving:pl.mv,pz:pl.pz,s2:pl.s,s:SC*1.1});ctx.restore();
     const cap=capNow(),np=pl.pz.length;if(np>=cap||pl.s>=cap&&np===0){txt('FULL!',q[0],q[1]-(np*4.6+60)*SC*1.1-10*SC,Math.round(15*SC),'#ffc93c','#7a3b00')}});
-  L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(design)drawDesign(1);if(S.town==='snow'||evNow().getMonth()===11)drawSnowfall();
+  L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(design)drawDesign(1);if(S.town==='snow'||evNow().getMonth()===11||S.wx.now==='snow')drawSnowfall();if(S.wx.now==='rain')drawRain();
   // overlays
   customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});bubble(q[0],q[1],it,c.zh)}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
     if(c.state==='queue'&&c.kind==='kid'&&c.qT<c.pat){const q=P(c.x,c.y,1.45);ctx.beginPath();ctx.arc(q[0]-16*SC,q[1],7*SC,-Math.PI/2,-Math.PI/2+(1-c.qT/c.pat)*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke();txt('⚡',q[0]-16*SC,q[1],Math.round(9*SC),'#ffc93c')}
@@ -1135,7 +1154,7 @@ let cashRect={x:0,y:0},hudCache='';
 function measure(){const r=$('cash').getBoundingClientRect();cashRect={x:r.left+22,y:r.top+r.height/2}}
 function hud(){
   const nx=CHAIN[S.n];const rs=rush.on?'on'+Math.ceil(rush.t):rush.warned?'w'+Math.ceil(S.nextRush-S.clock):'',k=[Math.floor(S.cash),S.lvl,S.xp,S.n,S.paid,S.tut,pl.pz.length,has('booth'),modalOpen,started,rs,hintT>0,rating,claimable()].join('|');if(k===hudCache)return;hudCache=k;
-  $('rate').innerHTML='<b>⭐ '+rating+'</b> '+starStr(rating);$('rate').classList.toggle('hide',!has('counter'));const cl=claimable();$('dBadge').textContent=cl;$('dBadge').classList.toggle('hide',!cl);
+  $('rate').innerHTML='<b>⭐ '+rating+'</b> '+starStr(rating);$('wxB').textContent=wxPill();$('wxB').classList.toggle('hide',!has('counter'));$('rate').classList.toggle('hide',!has('counter'));const cl=claimable();$('dBadge').textContent=cl;$('dBadge').classList.toggle('hide',!cl);
   $('cashv').textContent=Math.floor(S.cash);$('lvl').textContent=S.lvl;$('xpfill').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
   if(rush.on||rush.warned){const ic=rush.kind==='bus'?'🚌':'🍔';$('quest').innerHTML=rush.on?'<span>'+ic+'</span> Rush hour! <b>'+Math.max(0,Math.ceil(rush.t))+'s</b> left':'<span>'+ic+'</span> Rush coming in <b>'+Math.max(0,Math.ceil(S.nextRush-S.clock))+'s</b>! Stack pizzas!';$('quest').classList.toggle('rush',true)}
   else{$('quest').classList.remove('rush');$('quest').innerHTML=nx?(S.tut>=99?piggy(nx):'<span>'+nx.ic+'</span> Next: '+nx.name+' <b>$'+(costOf(nx)-S.paid)+'</b>'):'<span>🏆</span> You built everything! Keep serving!'}
@@ -1460,9 +1479,9 @@ const PRICE_FX=['lots more customers, less money each','more customers','','fewe
 const priceLbl=v=>PRICE_NAMES[v+2]+(PRICE_FX[v+2]?': '+PRICE_FX[v+2]:'');
 /* estimate customers a minute and money a minute (same maths the shop uses for walk-in customers) */
 function econ(pr){const keep=S.prices;if(pr)S.prices=pr;try{
-  const gap=Math.max(2.0,(5.2-S.lvl*.12)*(1.25-(rating-1)*.125)*(perk('fanClub')?.8:1)*crowdFactor()),cpm=60/gap;
+  const gap=Math.max(2.0,(5.2-S.lvl*.12)*(1.25-(rating-1)*.125)*(perk('fanClub')?.8:1)*crowdFactor()*wxFx('walk')),cpm=60/gap;
   const m=menu(),w=m.map(t=>(t==='c'?.45:.55/(m.length-1))*Math.max(.15,1-.3*S.prices[t])),ws=w.reduce((a,b)=>a+b,0),avg=m.reduce((a,t,i)=>a+w[i]*priceOf(t),0)/ws;
-  const npz=S.lvl>=4?1.3:1,soda=has('soda')?.5*Math.max(.2,1-.3*S.prices.s):0;
+  const npz=S.lvl>=4?1.3:1,soda=has('soda')?Math.min(.95,.5*Math.max(.2,1-.3*S.prices.s)*wxFx('soda')):0;
   const cost=npz*(COST.dough+(m.length>1?COST.top*(1-w[0]/ws):0))+soda*COST.soda;return{cpm,each:npz*avg+soda*priceOf('s'),cost,mpm:cpm*(npz*avg+soda*priceOf('s')-cost)}}finally{S.prices=keep}}
 function econHTML(){
   const now=econ(),all=v=>econ({c:v,p:v,v:v,s:v}),lv=[-2,-1,0,1,2].map(all),norm=lv[2];
@@ -1662,7 +1681,7 @@ $('bFam').onclick=()=>{togglePause(false);openFamily()};$('bName').onclick=()=>{
 $('mathBtn').onclick=()=>{initAudio();openMath()};$('zhBtn').onclick=()=>{initAudio();openZh()};$('zhSayBtn').onclick=()=>{initAudio();if(zhFront)zhSay(zhOrder(zhFront))};
 $('bChef').onclick=()=>{initAudio();sfx('tap');openChef()};
 $('bDaily').onclick=()=>{initAudio();sfx('tap');openDaily()};
-$('rate').onclick=()=>{initAudio();sfx('tap');openRating()};
+$('rate').onclick=()=>{initAudio();sfx('tap');openRating()};$('wxB').onclick=()=>{initAudio();sfx('tap');openWx()};
 $('bUp').onclick=()=>{initAudio();sfx('tap');openUpgrades()};
 $('bMute').onclick=()=>{initAudio();toggleMute();sfx('tap')};
 $('bDesignDone').onclick=()=>closeDesign();
@@ -1710,7 +1729,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
