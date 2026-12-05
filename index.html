@@ -72,6 +72,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 #dayCard{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;background:#fff;border:4px solid var(--cheese);border-radius:20px;padding:10px 18px;display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;align-items:center;font-size:clamp(15px,3.6vw,19px);box-shadow:0 6px 0 rgba(0,0,0,.18);max-width:94vw;animation:pop .4s}#dayCard>b{width:100%;text-align:center}#dayCard small{color:#6b5a45}.pos{color:#23803a}.neg{color:#c0392b}
 .up.pan{grid-template-columns:54px minmax(0,1fr)}.pig.fr{display:block;width:100%;height:10px;margin:4px 0;background:#eee3cf}.pig.fr i{background:#3fae5a}.packs button small{display:block;font-size:12px;color:#23803a}.up .packs button{min-height:50px;line-height:1.1}.up .packs button:disabled{opacity:.4}
 .gdone{opacity:.75}
+.sxrow{background:#fff;border-radius:14px;padding:8px 10px;margin:6px 0;text-align:left;box-shadow:0 3px 0 rgba(0,0,0,.1)}.sxrow small{display:block;color:#6b5a45}.sxrow button{margin-top:6px;width:100%;min-height:42px;border-radius:12px;background:var(--cheese);font-weight:700;box-shadow:0 3px 0 #c9951a}.sxrow button:disabled{opacity:.45}
 .book{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:16px;margin:6px 0}.book th,.book td{padding:7px 6px;text-align:right;border-bottom:1px solid #f0e6d2}.book th:first-child,.book td:first-child{text-align:left}.book tr.now{background:#fff6d6;font-weight:700}
 .econ{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.1);text-align:left}.erow{display:grid;grid-template-columns:7.2em 1fr auto;gap:8px;align-items:center;font-size:16px;margin:3px 0}.erow b{white-space:nowrap}.ebar{height:14px;background:#eee3cf;border-radius:8px;overflow:hidden;display:block}.ebar i{display:block;height:100%;border-radius:8px;transition:width .25s}.econ .small{margin-top:6px}
 .roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.role{background:#fff;border-radius:16px;padding:8px 4px;font-size:13px;font-weight:500;line-height:1.2;box-shadow:0 3px 0 rgba(0,0,0,.12);border:4px solid transparent;min-height:120px}
@@ -177,14 +178,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.3'; // bump on every republish
+const GAME_VERSION='3.4'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,sx:{baker:0,cleaner:0,runner:0},tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -215,7 +216,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.sx&&typeof d.sx==='object')for(const k of ['baker','cleaner','runner'])o.sx[k]=Math.floor(num(d.sx[k],0,0,1e6));if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -788,7 +789,7 @@ function updateHelper(dt,h){
   else if(h.state==='toOven'){if(npcGo(h,h.src.px,h.src.py+.05,dt)){h.t+=dt;if(h.t>.2){h.t=0;if(h.src.stock>0&&h.pz.length<cap){h.src.stock--;h.pz.push('c');fly('c',h.src.px,h.src.py-.6,1.2,h.x,h.y,1.1)}else h.state=(has('soda')&&counter.s<3&&sodaM.stock>0)?'toSoda':'toCounter'}}}
   else if(h.state==='toSoda'){if(npcGo(h,sodaM.px,sodaM.py+.05,dt)){h.t+=dt;if(h.t>.2){h.t=0;if(sodaM.stock>0&&h.s<scap){sodaM.stock--;h.s++;fly('s',sodaM.px,sodaM.py-.6,1.5,h.x,h.y,1.0)}else h.state=h.pz.length||h.s?'toCounter':'idle'}}}
   else if(h.state==='toCounter'){if(npcGo(h,DROP.x+.6,DROP.y,dt)){h.t+=dt;if(h.t>.15){h.t=0;
-    if(h.pz.length&&counter.pz.length<12){const t=h.pz.pop();counter.pz.push(t);fly(t,h.x,h.y,1.1,9.5,8,.6)}else if(h.s>0&&counter.s<8){h.s--;counter.s++;fly('s',h.x,h.y,1,11,8,.6)}else{h.state='idle';h.pz=[];h.s=0}}}}
+    if(h.pz.length&&counter.pz.length<12){const t=h.pz.pop();counter.pz.push(t);fly(t,h.x,h.y,1.1,9.5,8,.6);train('baker',1)}else if(h.s>0&&counter.s<8){h.s--;counter.s++;fly('s',h.x,h.y,1,11,8,.6);train('baker',.5)}else{h.state='idle';h.pz=[];h.s=0}}}}
 }
 
 /* ================= GUIDE ================= */
@@ -854,6 +855,14 @@ function drawEventDeco(){if(!EV)return;const e=EV,cs=e.cols;
   // a few festive things on the lawn
   const sz=Math.round(26*SC);ctx.font=sz+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   [[18.4,4.2,0],[18.4,8.2,1],[18.4,11.6,2],[0.9,12.9,0]].forEach(([x,y,k],i)=>{const q=P(x,y,0);ctx.fillText(e.em[k],q[0],q[1]-Math.abs(Math.sin(T*1.5+i))*3*SC)})}
+/* ---------- staff training ---------- */
+const SX_LV=[0,20,60,140,300];
+const sLv=r=>{const x=(S.sx&&S.sx[r])||0;let l=1;SX_LV.forEach((t,i)=>{if(x>=t)l=i+1});return l};
+const hSpd=h=>1+.12*(sLv(h.role)-1);
+function train(r,n){if(!S.sx)return;const a=sLv(r);S.sx[r]=(S.sx[r]||0)+n;const b=sLv(r);if(b>a){toast('🎓 '+ROLES[r][1]+' reached level '+b+'! Faster now.');sfx('level');const h=helpers.find(h=>h.role===r);if(h)confetti(h.x,h.y,16)}}
+const trainCost=r=>Math.round(60*sLv(r)*TH().pay);
+function sxRow(r){const l=sLv(r),x=S.sx[r]||0,next=SX_LV[l],prev=SX_LV[l-1],p=next?Math.min(100,(x-prev)/(next-prev)*100):100;
+  return'<div class="sxrow"><span>'+ROLES[r][0]+' '+ROLES[r][1]+' <b>'+'⭐'.repeat(l)+'</b></span><i class="pig fr"><i style="width:'+p.toFixed(0)+'%"></i></i><small>'+(next?(x-prev)+' / '+(next-prev)+' practice to level '+(l+1):'Top level! Super fast.')+'</small>'+(next?'<button data-train="'+r+'" '+(S.cash<trainCost(r)?'disabled':'')+'>🎓 Training class (+25 practice) $'+trainCost(r)+'</button>':'')+'</div>'}
 /* ---------- goals board ---------- */
 const GOALS=[
  ['Serve 50 customers','sv',50,'🌻','Flower beds',100],
@@ -1160,7 +1169,7 @@ function render(){
   // characters
   customers.forEach(c=>add(c.x+c.y+(c.sit?.02:0),()=>{const q=P(c.x,c.y,0);person(q[0],q[1],{s:c.kind==='kid'?SC*.8:SC,bun:c.kind==='granny',glasses:c.kind==='granny',beret:c.kind==='critic',shirt:c.shirt,skin:c.skin,hair:c.hair,long:c.long,face:c.face,phase:c.phase,moving:c.mv,sit:c.sit,pz:(c.state==='leave'&&c.seat==null)?c.got.pz:null,s2:(c.state==='leave'&&c.seat==null)?c.got.s:0})}));
   helpers.forEach(h=>add(h.x+h.y,()=>{const q=P(h.x,h.y,0),col=ROLES[h.role][3];person(q[0],q[1],{shirt:col,skin:'#e9b48a',hat:0,hatCol:shade(col,.8),apron:true,face:h.face,phase:h.phase,moving:h.mv,pz:h.pz,s2:h.s});
-    ctx.font=Math.round(13*SC)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ROLES[h.role][0],q[0]+15*SC,q[1]-62*SC)}));
+    ctx.font=Math.round(13*SC)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ROLES[h.role][0],q[0]+15*SC,q[1]-62*SC);const lv=sLv(h.role);if(lv>1)txt('★'+lv,q[0]+15*SC,q[1]-74*SC,Math.round(10*SC),'#ffc93c','#7a4a00')}));
   if(has('pet'))add(pet.x+pet.y,()=>{const q=P(pet.x,pet.y,0);petDraw(q[0],q[1],S.look.pet,pet.face,pet.mv?pet.phase:0,SC)});
   cars.forEach(c=>add(c.x+c.y,()=>drawCar(c)));
   add(pl.x+pl.y,()=>{const q=P(pl.x,pl.y,0);ctx.save();if(pl.bounce>0){ctx.translate(q[0],q[1]);ctx.scale(1+pl.bounce*.06,1-pl.bounce*.06);ctx.translate(-q[0],-q[1])}
@@ -1488,7 +1497,7 @@ function afterMove(){
   buildSolids();pl.path=[];pl.goal=null;
   customers.forEach(c=>{if(c.seat&&c.state==='eat'){c.x=c.seat.x;c.y=c.seat.y}else if(c.seat&&c.state==='toSeat')c.path=findPath(c.seat.x,c.seat.y,c.x,c.y)||[[c.seat.x,c.seat.y]]});
   helpers.forEach(h=>{h.path=[];h.tgt=null;if(h.role!=='baker')h.state='idle'})}
-function npcGo(h,x,y,dt){if(!h.tgt||h.tgt[0]!==x||h.tgt[1]!==y){h.tgt=[x,y];h.path=findPath(x,y,h.x,h.y)||[[x,y]]}return followPath(h,2.8,dt)}
+function npcGo(h,x,y,dt){if(!h.tgt||h.tgt[0]!==x||h.tgt[1]!==y){h.tgt=[x,y];h.path=findPath(x,y,h.x,h.y)||[[x,y]]}return followPath(h,2.8*hSpd(h),dt)}
 /* design mode: drag stations, drag empty floor to look around */
 let design=false,drag=null,pan=null,designCam=[10,8];
 function movables(){return Object.keys(LAY).filter(has)}
@@ -1573,7 +1582,7 @@ function openShop(tab){
     body=has('table1')?'<p>Move your ovens, tables, crates and more to make the shop look how you like!</p><p class="small">Drag a station to move it. Drag the floor to look around. Things turn red where they can\'t go.</p><button class="big" id="bDesignGo">🛠️ Start designing</button><button class="ghost" id="bLayReset">Put everything back</button>'+'<button class="ghost" id="bNameD">✏️ Name your shop</button>':'<p>🔒 Build a table first, then you can move things around!</p>';
   }else{
     const n=slotsNow();
-    body='<p>You have <b>'+n+'</b> helper spot'+(n===1?'':'s')+'. Pick who works in each one. You can switch any time!</p>'+[0,1].map(i=>{
+    body='<p>You have <b>'+n+'</b> helper spot'+(n===1?'':'s')+'. Pick who works in each one. You can switch any time!</p>'+(n?'<div class="lbl">🎓 Training</div><p class="small" style="margin-top:0">Helpers get faster with practice. Each job they do counts!</p>'+Object.keys(ROLES).filter(r=>ROLES[r][4]()).map(sxRow).join(''):'')+[0,1].map(i=>{
       const lock=i>=n?(has('cashier')?'Unlocks at level 6':'Build the Helper Chef first'):'';
       return'<div class="lbl">Spot '+(i+1)+'</div>'+(lock?'<p class="small">🔒 '+lock+'</p>':'<div class="roles">'+Object.entries(ROLES).map(([r,[ic,nm,d,col,ok,why]])=>{const can=ok();
         return'<button class="role'+(S.staff[i]===r?' on':'')+'" data-slot="'+i+'" data-role="'+r+'" '+(can?'':'disabled')+'><span>'+ic+'</span><b>'+nm+'</b>'+(can?d:why)+'</button>'}).join('')+'</div>')}).join('');
@@ -1586,6 +1595,7 @@ function openShop(tab){
     m.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>{const k=r.dataset.p;S.prices[k]=+r.dataset.v;m.querySelectorAll('[data-p="'+k+'"]').forEach(x=>x.classList.toggle('on',x===r));save();$('pv'+k).textContent='$'+priceOf(k);$('pn'+k).textContent=priceLbl(S.prices[k]);sfx('coin');crowd()});
     m.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy,i=+b.dataset.pk,c=packPrice(k,i);if(S.cash<c){sfx('nope');return}spend(c,'ing');S.pan[k]+=PACKS[i][0];lowWarn[k]=0;lowWarn[k+'out']=0;sfx('cash');save();openShop('stock')});if($('bAuto'))$('bAuto').onclick=()=>{S.auto=S.auto?0:1;save();sfx('tap');openShop('stock')};
     if($('bDesignGo'))$('bDesignGo').onclick=openDesign;if($('bNameD'))$('bNameD').onclick=()=>openName(()=>openShop('design'));if($('bLayReset'))$('bLayReset').onclick=()=>{resetLayout();openShop('design')};
+    m.querySelectorAll('[data-train]').forEach(b=>b.onclick=()=>{const r=b.dataset.train,c=trainCost(r);if(S.cash<c)return sfx('nope');spend(c,'wage');train(r,25);save();openShop('staff')});
     m.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{S.staff[+b.dataset.slot]=b.dataset.role;syncHelpers();sfx('serve');save();openShop('staff')});
   });
 }
@@ -1595,12 +1605,12 @@ function mkHelper(role){return{role,x:8,y:5.8,face:1,phase:0,pz:[],s:0,state:'id
 function syncHelpers(){const want=S.staff.slice(0,slotsNow()).filter(r=>r&&ROLES[r]&&ROLES[r][4]());const pool=helpers.slice();
   helpers=want.map(r=>{const i=pool.findIndex(h=>h.role===r);return i>=0?pool.splice(i,1)[0]:mkHelper(r)})}
 function npcTo(h,x,y){h.path=findPath(x,y,h.x,h.y)||[[x,y]]}
-function npcMove(h,dt){if(h.path&&h.path.length){followPath(h,h.role==="runner"?3.4:2.8,dt);return true}h.mv=false;return false}
+function npcMove(h,dt){if(h.path&&h.path.length){followPath(h,(h.role==="runner"?3.4:2.8)*hSpd(h),dt);return true}h.mv=false;return false}
 function updateCleaner(dt,h){
   if(npcMove(h,dt))return;h.t+=dt;
   if(h.state==='idle'){if(h.t<.4)return;h.t=0;const t=tables.find(t=>has(t.id)&&t.seats.some(s=>s.dirty));
     if(t){h.tb=t;h.state='go';npcTo(h,t.cx+1.15,t.cy)}else if(dist(h.x,h.y,7.6,9.6)>.2)npcTo(h,7.6,9.6)}
-  else if(h.state==='go'){h.face=-1;if(h.t>.7){h.t=0;h.tb.seats.forEach(s=>{if(s.dirty){s.dirty=false;s.dt=0;sparkle(h.tb.cx,h.tb.cy,12);sfx('wipe')}});h.state='idle'}}
+  else if(h.state==='go'){h.face=-1;if(h.t>.7){h.t=0;h.tb.seats.forEach(s=>{if(s.dirty){s.dirty=false;s.dt=0;sparkle(h.tb.cx,h.tb.cy,12);sfx('wipe');train('cleaner',1)}});h.state='idle'}}
 }
 function updateRunner(dt,h){
   if(npcMove(h,dt))return;h.t+=dt;if(h.t<.2)return;h.t=0;
@@ -1609,7 +1619,7 @@ function updateRunner(dt,h){
     if(o.stock>0&&lack.length&&h.pz.length<cap){o.stock--;h.pz.push('c');fly('c',o.px,o.py-.6,1.2,h.x,h.y,1.1);return}h.state='idle'}
   else if(h.state==='crate'){const k=h.obj,i=h.pz.indexOf('c');if(k.stock>0&&i>=0){h.pz[i]=k.t;k.stock--;sparkle(h.x,h.y,4)}h.state='idle';return}
   else if(h.state==='soda'){if(car&&sodaM.stock>0&&h.s<car.want.s-car.got.s){sodaM.stock--;h.s++;fly('s',sodaM.px,sodaM.py-.6,1.5,h.x,h.y,1);return}h.state='idle'}
-  else if(h.state==='window'){if(car){const t=takeFrom(h.pz,remaining(car.want.pz,car.got.pz));if(t){car.got.pz.push(t);fly(t,h.x,h.y,1.1,car.x,car.y,.8);sfx('drop');return}
+  else if(h.state==='window'){if(car){const t=takeFrom(h.pz,remaining(car.want.pz,car.got.pz));if(t){car.got.pz.push(t);fly(t,h.x,h.y,1.1,car.x,car.y,.8);sfx('drop');train('runner',1);return}
       if(h.s>0&&car.got.s<car.want.s){h.s--;car.got.s++;fly('s',h.x,h.y,1,car.x,car.y,.8);return}}h.state='idle'}
   else if(h.state==='counter'){if(h.pz.length&&counter.pz.length<12){const t=h.pz.pop();counter.pz.push(t);fly(t,h.x,h.y,1.1,9.5,8,.6);return}if(h.s&&counter.s<8){h.s--;counter.s++;return}h.pz=[];h.s=0;h.state='idle'}
   if(h.state!=='idle')return;
