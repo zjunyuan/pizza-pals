@@ -59,7 +59,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .big2{font-size:24px;color:#e8453c}.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;background:#fff6d6;border-radius:16px;padding:8px;margin:6px 0}.tray.give{background:none}
 .tray .cash{flex:0 0 auto;width:auto;margin:0;padding:0 8px}.cash{min-width:60px;min-height:46px;border-radius:10px;background:#7ad66d;border:3px solid #23803a;font-weight:700;font-size:18px;color:#123d1c}.cash.coin{min-width:52px;border-radius:50%;background:#ffd35c;border-color:#c9951a}
 .fzw{display:flex;justify-content:center}.fz path{cursor:pointer}.mmsg{background:#ffe1dc;border-radius:14px;padding:8px;font-weight:600}
-.seg{display:flex;gap:6px;margin:6px 0}.seg.st{flex-wrap:wrap}.seg.st button{flex:1 0 22%}.seg button{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}.seg button.on{background:var(--cheese)}
+.seg{display:flex;gap:6px;margin:6px 0}.seg.st{flex-wrap:wrap}.seg.rx{flex-wrap:wrap}.up button.rbtn{min-width:0;width:56px;padding:6px 0;font-size:18px}.seg.rx button{flex:1 0 30%;font-size:14px;min-height:42px}.seg.rx button:disabled{opacity:.4}.seg.st button{flex:1 0 22%}.seg button{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}.seg button.on{background:var(--cheese)}
 .up.town .ic{font-size:34px}
 #designBar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#fff;border-radius:22px;padding:8px 8px 8px 18px;font-size:clamp(16px,4vw,22px);box-shadow:0 6px 0 rgba(0,0,0,.18);border:4px solid var(--cheese);z-index:6;white-space:nowrap}
 #designBar button{background:var(--green);color:#fff;font-weight:700;font-size:20px;border-radius:16px;padding:10px 18px;min-height:48px;box-shadow:0 4px 0 #23803a}
@@ -178,14 +178,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.5'; // bump on every republish
+const GAME_VERSION='3.6'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,gw:{best:0,n:0,last:0,due:-1,hist:[]},sx:{baker:0,cleaner:0,runner:0},tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,rec:[],gw:{best:0,n:0,last:0,due:-1,hist:[]},sx:{baker:0,cleaner:0,runner:0},tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -216,7 +216,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.gw&&typeof d.gw==='object'){o.gw.best=Math.floor(num(d.gw.best,0,0,3));o.gw.n=Math.floor(num(d.gw.n,0,0,1e6));o.gw.last=Math.floor(num(d.gw.last,0,0,1e7));o.gw.due=num(d.gw.due,-1,-1,DAY_LEN);if(Array.isArray(d.gw.hist))o.gw.hist=d.gw.hist.map(w=>Math.floor(num(w,0,0,3))).slice(-5)}if(d.sx&&typeof d.sx==='object')for(const k of ['baker','cleaner','runner'])o.sx[k]=Math.floor(num(d.sx[k],0,0,1e6));if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(Array.isArray(d.rec))o.rec=d.rec.filter(r=>r&&typeof r==='object'&&cleanName(r.n)).slice(0,REC_MAX).map(r=>({n:cleanName(r.n),b:['c','p','v'].includes(r.b)?r.b:'c',x:(Array.isArray(r.x)?r.x:[]).filter(k=>EXTRAS.some(e=>e[0]===k)).slice(0,3),sc:Math.floor(num(r.sc,0,0,SAUCES.length-1)),o:Math.floor(num(r.o,0,0,1e7))}));if(d.gw&&typeof d.gw==='object'){o.gw.best=Math.floor(num(d.gw.best,0,0,3));o.gw.n=Math.floor(num(d.gw.n,0,0,1e6));o.gw.last=Math.floor(num(d.gw.last,0,0,1e7));o.gw.due=num(d.gw.due,-1,-1,DAY_LEN);if(Array.isArray(d.gw.hist))o.gw.hist=d.gw.hist.map(w=>Math.floor(num(w,0,0,3))).slice(-5)}if(d.sx&&typeof d.sx==='object')for(const k of ['baker','cleaner','runner'])o.sx[k]=Math.floor(num(d.sx[k],0,0,1e6));if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -572,7 +572,7 @@ function spawnCustomer(isRush){
   c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
   if(c.kind==='granny'){c.hair='#dedede';c.long=false;c.shirt=pick(['#c3a0f0','#9fd8cf','#7fb3e0'])}
   if(c.kind==='critic'){c.shirt='#2b2118';c.long=false;c.hair='#4a3020'}
-  maybeRegular(c);c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
+  maybeRegular(c);maybeRecipe(c);c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
   customers.push(c);queue.push(c);
 }
 function spawnCar(){const soda=has('soda');cars.push({x:-4,y:16.35,col:pick(CARC),state:'line',want:{pz:[randType(),randType(),randType()],s:soda?2:0},got:{pz:[],s:0},t:0,heart:0,honk:false})}
@@ -588,6 +588,7 @@ function served(c){
   if(c.kind==='critic'){tip+=10;criticReview(c)}
   if(c.reg)tip+=regServed(c);
   if(c.insp)tip+=gwReview(c);
+  if(c.rec!=null)tip+=recServed(c);
   if(EV){const z=evTip();tip+=z;if(Math.random()<.35)floatText(c.x,c.y,2.9,EV.hi.split('!')[0]+'!','#fff')}
   if(c.zh){logInc('zc');const z=zhTip();tip+=z;S.zhOK=(S.zhOK||0)+1;floatText(c.x,c.y,3.1,'谢谢! xièxie +$'+z,'#ffe28a');zhSay('谢谢')}
   S.waits.push(Math.round(c.qT));if(S.waits.length>10)S.waits.shift();
@@ -677,6 +678,49 @@ function gwReview(c){const g=S.gw,res=GW_CHECK.map(k=>k[2](c)),pts=res.filter(Bo
     (up?'<p>New best! Prize <b>+$'+prize+'</b>. Your whisks go on the shop sign and bring more customers.</p>':'<p>Your best is still '+g.best+' whisk'+(g.best===1?'':'s')+'. Whisks never go away.</p>')+'<button class="big" id="mClose">Yay!</button>';
   gwCard=html;gwShow();
   return 20}
+/* ---- recipe creator ---- */
+const REC_MAX=3;
+const EXTRAS=[['pine','🍍','Pineapple','#ffd23f'],['mush','🍄','Mushroom','#b98b62'],['corn','🌽','Corn','#ffe066'],['olive','🫒','Olives','#3b3b3b'],['chili','🌶️','Chilli','#e8453c'],['basil','🌿','Basil','#3fae5a'],['chick','🍗','Chicken','#d98c3f'],['egg','🥚','Egg','#ffffff']];
+const SAUCES=[['🍅','Tomato','#e0523a'],['🌿','Pesto','#5fae3f'],['🥛','Creamy','#f3ead2'],['🍖','BBQ','#7a3b1e']];
+const exInfo=k=>EXTRAS.find(e=>e[0]===k);
+const recBonus=r=>Math.round((5+3*r.x.length)*TH().pay),recCost=r=>r.x.length*(COST.top||1);
+const BASE_N={c:['🧀','Cheese'],p:['🍕','Pepperoni'],v:['🥦','Veggie']};
+function recSVG(r,sz){const sc=SAUCES[r.sc][2],pts=[[50,30],[30,48],[70,48],[42,68],[62,70],[50,50],[28,64],[72,62]];let g='';
+  if(r.b==='p')[[38,38],[62,40],[50,62],[34,58],[66,60]].forEach(([x,y])=>g+='<circle cx="'+x+'" cy="'+y+'" r="6" fill="#d8352c"/>');
+  if(r.b==='v')[[40,36],[60,38],[48,60],[66,58],[32,56]].forEach(([x,y])=>g+='<ellipse cx="'+x+'" cy="'+y+'" rx="6" ry="4" fill="#3fae5a"/>');
+  r.x.forEach((k,i)=>{const e=exInfo(k);[0,1].forEach(j=>{const p=pts[(i*3+j*4+1)%pts.length];g+='<text x="'+p[0]+'" y="'+(p[1]+5)+'" font-size="15" text-anchor="middle">'+e[1]+'</text>'})});
+  return'<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 100 100" style="vertical-align:middle"><circle cx="50" cy="50" r="46" fill="#e0a85a"/><circle cx="50" cy="50" r="39" fill="'+sc+'"/><circle cx="50" cy="50" r="34" fill="#ffd35c" opacity=".85"/>'+g+'</svg>'}
+function maybeRecipe(c){if(c.reg||!S.rec.length||c.want.pz.length!==1||Math.random()>.3)return;const m=menu(),ok=S.rec.map((r,i)=>i).filter(i=>m.includes(S.rec[i].b));if(!ok.length)return;const i=pick(ok);c.rec=i;c.want.pz=[S.rec[i].b]}
+function recServed(c){const r=S.rec[c.rec];if(!r)return 0;r.o=(r.o||0)+1;spend(recCost(r),'ing');const b=recBonus(r);floatText(c.x,c.y,3.3,'😋 '+r.n+'! +$'+b,'#ffe28a');logInc('rec');return b}
+function recBubble(x,y,r){const s=SC*1.2;ctx.font='700 '+Math.round(11*s)+'px '+FONT;const tw=ctx.measureText(r.n).width,w=Math.max(70*s,tw+44*s),h=30*s;
+  rrect(x-w/2,y-h,w,h,12*s);ctx.fillStyle='#fff0fb';ctx.fill();ctx.strokeStyle='#c86fd6';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-6*s,y);ctx.lineTo(x,y+8*s);ctx.lineTo(x+6*s,y);ctx.fillStyle='#fff0fb';ctx.fill();
+  const cx=x-w/2+16*s,cy=y-h/2;slice(cx,cy,s*.85,r.b);r.x.forEach((k,i)=>ell(cx-2*s+i*2.5*s,cy-1*s+(i%2)*3*s,1.3*s,1.1*s,exInfo(k)[3]));
+  txt(r.n,cx+12*s,cy,Math.round(11*s),'#6a2a78',null,'left')}
+let recDraft=null;
+function recTab(){if(S.lvl<2)return'<p>🔒 Reach level 2 to open the Recipe Lab!</p>';
+  if(recDraft){const r=recDraft,can=menu();
+    return'<p><b>🧪 Recipe Lab</b>: invent your own pizza! Customers will ask for it by name.</p><div style="text-align:center">'+recSVG(r,130)+'</div>'+
+    '<div class="lbl">1. Pizza</div><div class="seg rx">'+['c','p','v'].map(b=>'<button data-rb="'+b+'" class="'+(r.b===b?'on':'')+'" '+(can.includes(b)?'':'disabled')+'>'+BASE_N[b][0]+' '+BASE_N[b][1]+'</button>').join('')+'</div>'+
+    '<div class="lbl">2. Sauce</div><div class="seg rx">'+SAUCES.map((q,i)=>'<button data-rs="'+i+'" class="'+(r.sc===i?'on':'')+'">'+q[0]+' '+q[1]+'</button>').join('')+'</div>'+
+    '<div class="lbl">3. Secret extras (up to 3)</div><div class="seg rx">'+EXTRAS.map(e=>'<button data-rx="'+e[0]+'" class="'+(r.x.includes(e[0])?'on':'')+'">'+e[1]+' '+e[2]+'</button>').join('')+'</div>'+
+    '<p class="small">Each extra costs <b>$'+(COST.top||1)+'</b> but makes customers tip more. This one earns about <b>+$'+recBonus(r)+'</b> extra and costs <b>$'+recCost(r)+'</b>.</p>'+
+    '<div class="lbl">4. Name it</div><input id="recName" maxlength="'+NAME_MAX+'" autocomplete="off" autocapitalize="words" spellcheck="false" value="'+r.n.replace(/"/g,'')+'" placeholder="Like Volcano Pizza" style="font-size:20px;width:100%;max-width:340px;text-align:center;padding:8px;border-radius:14px;border:3px solid var(--ink);font-family:inherit;font-weight:700"><p class="small" id="recMsg"></p>'+
+    '<button class="big" id="recSave">💾 Save recipe</button><button class="ghost" id="recCancel">Cancel</button>'}
+  return'<p><b>🧪 Recipe Lab</b>: invent a pizza, give it a name, and customers will order it! Recipe orders pay a bonus.</p>'+
+    S.rec.map((r,i)=>'<div class="up"><div class="ic">'+recSVG(r,54)+'</div><div><b>'+r.n+'</b>'+BASE_N[r.b][1]+' · '+SAUCES[r.sc][1]+(r.x.length?' · '+r.x.map(k=>exInfo(k)[1]).join(''):'')+'<br><span class="small">Ordered '+(r.o||0)+' time'+(r.o===1?'':'s')+' · bonus +$'+recBonus(r)+'</span></div><div style="display:flex;flex-direction:column;gap:6px"><button class="rbtn" data-redit="'+i+'">✏️</button><button class="rbtn" data-rdel="'+i+'">🗑️</button></div></div>').join('')+
+    (S.rec.length<REC_MAX?'<button class="big" id="recNew">➕ Invent a new pizza</button>':'<p class="small">You have '+REC_MAX+' recipes. Change or remove one to invent another.</p>')}
+function recBind(m){const go=()=>openShop('rec'),r=recDraft;
+  if($('recNew'))$('recNew').onclick=()=>{recDraft={n:'',b:'c',x:[],sc:0,o:0,i:-1};sfx('tap');go()};
+  m.querySelectorAll('[data-redit]').forEach(b=>b.onclick=()=>{const i=+b.dataset.redit;recDraft=Object.assign(clone(S.rec[i]),{i});sfx('tap');go()});
+  m.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=()=>{const i=+b.dataset.rdel;if(b.dataset.sure){S.rec.splice(i,1);customers.forEach(c=>{if(c.rec===i)c.rec=null;else if(c.rec>i)c.rec--});save();sfx('tap');go()}else{b.dataset.sure=1;b.textContent='Sure?'}});
+  if(!r)return;const keep=()=>{const el=$('recName');if(el)r.n=el.value};
+  m.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{keep();r.b=b.dataset.rb;sfx('tap');go()});
+  m.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{keep();r.sc=+b.dataset.rs;sfx('tap');go()});
+  m.querySelectorAll('[data-rx]').forEach(b=>b.onclick=()=>{keep();const k=b.dataset.rx,j=r.x.indexOf(k);if(j>=0)r.x.splice(j,1);else if(r.x.length<3)r.x.push(k);else{sfx('nope');$('recMsg').textContent='Only 3 extras! Tap one to take it off.';return}sfx('tap');go()});
+  $('recCancel').onclick=()=>{recDraft=null;go()};
+  $('recSave').onclick=()=>{const v=cleanName($('recName').value);if(!v){$('recMsg').textContent='Give your pizza a name first!';return}if(!nameOK(v)){$('recMsg').textContent='Let\'s pick a different name.';return}
+    const o={n:v,b:r.b,x:r.x.slice(),sc:r.sc,o:r.o||0};if(r.i>=0)S.rec[r.i]=o;else S.rec.push(o);recDraft=null;S.mt=Date.now();save();sfx('level');confetti(pl.x,pl.y,30);toast('🧪 '+v+' is on the menu!');go()}}
 function freeSeat(){for(const t of tables){if(!has(t.id))continue;for(const s of t.seats)if(!s.occ&&!s.dirty)return[t,s]}return null}
 const EXIT=[[11.2,12.6],[11.2,14.5],[24,14.5]];
 const orderDone=c=>!remaining(c.want.pz,c.got.pz).length&&c.got.s>=c.want.s;
@@ -1205,7 +1249,7 @@ function render(){
     const cap=capNow(),np=pl.pz.length;if(np>=cap||pl.s>=cap&&np===0){txt('FULL!',q[0],q[1]-(np*4.6+60)*SC*1.1-10*SC,Math.round(15*SC),'#ffc93c','#7a3b00')}});
   L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(design)drawDesign(1);if(S.town==='snow'||evNow().getMonth()===11||S.wx.now==='snow')drawSnowfall();if(S.wx.now==='rain')drawRain();
   // overlays
-  customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});if(c.usual&&c.qT<14&&!it.some(i=>i.done))regBubble(q[0],q[1],c);else bubble(q[0],q[1],it,c.zh);if(c.reg)txt(regById(c.reg).name,q[0],q[1]-(c.usual&&c.qT<14?44:38)*SC*1.2,Math.round(10*SC),'#fff','#2b2118')}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
+  customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});if(c.usual&&c.qT<14&&!it.some(i=>i.done))regBubble(q[0],q[1],c);else if(c.rec!=null&&S.rec[c.rec]&&!it.some(i=>i.done))recBubble(q[0],q[1],S.rec[c.rec]);else bubble(q[0],q[1],it,c.zh);if(c.reg)txt(regById(c.reg).name,q[0],q[1]-(c.usual&&c.qT<14?44:38)*SC*1.2,Math.round(10*SC),'#fff','#2b2118')}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
     if(c.state==='queue'&&c.kind==='kid'&&c.qT<c.pat){const q=P(c.x,c.y,1.45);ctx.beginPath();ctx.arc(q[0]-16*SC,q[1],7*SC,-Math.PI/2,-Math.PI/2+(1-c.qT/c.pat)*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke();txt('⚡',q[0]-16*SC,q[1],Math.round(9*SC),'#ffc93c')}
     if(c.insp&&c.state==='queue'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('🔍',q[0]-16*SC,q[1]+Math.sin(T*3)*2*SC)}
     if(c.state==='queue'&&c.kind==='critic'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('📝',q[0]-16*SC,q[1])}
@@ -1591,7 +1635,7 @@ function openUpgrades(){openShop('up')}
 function openShop(tab){
   if(!has('counter')){sfx('nope');toast('Build the Counter first!');return}
   shopTab=tab||shopTab;
-  const tabs=[['up','⬆️ Upgrades'],['price','🏷️ Prices'],['stock','🥫 Stock'],['book','📒 Day book'],['staff','🧑‍🍳 Helpers'],['reg','👥 Regulars'],['goals','🏆 Goals'],['design','🛠️ Design']];
+  const tabs=[['up','⬆️ Upgrades'],['price','🏷️ Prices'],['stock','🥫 Stock'],['book','📒 Day book'],['staff','🧑‍🍳 Helpers'],['reg','👥 Regulars'],['goals','🏆 Goals'],['rec','🧪 Recipes'],['design','🛠️ Design']];
   let body='';
   if(shopTab==='up'){
     if(!has('booth'))body='<p>Build the <b>Upgrade Booth</b> to buy upgrades!</p>';
@@ -1603,6 +1647,7 @@ function openShop(tab){
     const items=[['c','🧀','Cheese pizza']].concat(has('pep')?[['p','🍕','Pepperoni pizza']]:[],has('veg')?[['v','🥦','Veggie pizza']]:[],has('soda')?[['s','🥤','Soda']]:[]);
     body='<p>Cheap prices bring <b>more customers</b>. High prices bring <b>fewer customers</b>, but each one pays more. Find the best mix!</p><div class="econ" id="econ"></div>'+items.map(([k,ic,n])=>
       '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><div class="pseg" role="radiogroup" aria-label="'+n+' price">'+[-2,-1,0,1,2].map(v=>'<button data-p="'+k+'" data-v="'+v+'" class="'+(S.prices[k]===v?'on':'')+'" aria-label="'+PRICE_NAMES[v+2]+'">$'+priceAt(k,v)+'</button>').join('')+'</div><div class="pn" id="pn'+k+'">'+priceLbl(S.prices[k])+'</div></div></div>').join('');
+  }else if(shopTab==='rec'){body=recTab();
   }else if(shopTab==='goals'){body=goalsTab();
   }else if(shopTab==='reg'){body=regTab();
   }else if(shopTab==='stock'){body=stockTab();
@@ -1624,6 +1669,7 @@ function openShop(tab){
     m.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>{const k=r.dataset.p;S.prices[k]=+r.dataset.v;m.querySelectorAll('[data-p="'+k+'"]').forEach(x=>x.classList.toggle('on',x===r));save();$('pv'+k).textContent='$'+priceOf(k);$('pn'+k).textContent=priceLbl(S.prices[k]);sfx('coin');crowd()});
     m.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{const k=b.dataset.buy,i=+b.dataset.pk,c=packPrice(k,i);if(S.cash<c){sfx('nope');return}spend(c,'ing');S.pan[k]+=PACKS[i][0];lowWarn[k]=0;lowWarn[k+'out']=0;sfx('cash');save();openShop('stock')});if($('bAuto'))$('bAuto').onclick=()=>{S.auto=S.auto?0:1;save();sfx('tap');openShop('stock')};
     if($('bDesignGo'))$('bDesignGo').onclick=openDesign;if($('bNameD'))$('bNameD').onclick=()=>openName(()=>openShop('design'));if($('bLayReset'))$('bLayReset').onclick=()=>{resetLayout();openShop('design')};
+    recBind(m);
     m.querySelectorAll('[data-train]').forEach(b=>b.onclick=()=>{const r=b.dataset.train,c=trainCost(r);if(S.cash<c)return sfx('nope');spend(c,'wage');train(r,25);save();openShop('staff')});
     m.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{S.staff[+b.dataset.slot]=b.dataset.role;syncHelpers();sfx('serve');save();openShop('staff')});
   });
@@ -1824,7 +1870,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={recSpawn:i=>{spawnCustomer(false);const c=customers[customers.length-1];Object.assign(c,{reg:null,usual:false,zh:false,insp:false,rec:i,want:{pz:[S.rec[i].b],s:0}});return c},gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
