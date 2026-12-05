@@ -34,7 +34,8 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .hb .hl{display:block;font-size:11px;font-weight:700;line-height:1;margin-top:1px;color:#2b2118}#bUp .hl{font-size:16px;margin:0}.hb{width:52px;height:56px;align-content:center;gap:1px;border-radius:16px;background:#fff;box-shadow:0 4px 0 rgba(0,0,0,.18);display:grid;place-items:center;padding:0;transition:transform .08s}
 .hb:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
 .hb svg{width:28px;height:28px}
-@media (max-width:360px){.hb{width:40px;height:50px}.hb .hl{font-size:10px}#bUp{padding:0 5px}.grp{gap:5px!important}}#wxB .rl,#rate .rl{font-size:12px;font-weight:700;margin-left:4px}#bUp{width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;background:var(--cheese);font-weight:700;font-size:16px}
+@media (max-width:360px){.hb{width:40px;height:50px}.hb .hl{font-size:10px}#bUp{padding:0 5px}.grp{gap:5px!important}}#ideaB{white-space:nowrap;display:inline-flex;align-items:center;color:#2b2118;pointer-events:auto;background:#fff8d6;border:2px solid #ffc93c;border-radius:999px;padding:2px 10px;font-size:20px;font-weight:700;box-shadow:0 3px 0 rgba(0,0,0,.15);min-height:36px;margin-right:6px}@media (max-width:520px){#ideaB .rl{display:none}#ideaB{padding:2px 8px;font-size:17px;margin:0 0 0 4px}body.idea #xpbar{width:16vw}}
+#ideaB .rl,#wxB .rl,#rate .rl{font-size:12px;font-weight:700;margin-left:4px}#bUp{width:auto;padding:0 12px;gap:6px;display:flex;align-items:center;background:var(--cheese);font-weight:700;font-size:16px}
 #bUp.locked{background:#e9e2d0;color:#8a7d66}
 #star{position:relative;width:52px;height:52px;flex:none}
 #star svg{width:52px;height:52px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.18))}
@@ -147,7 +148,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
   <div class="c">
     <div id="star"><svg viewBox="0 0 24 24"><path d="M12 1.8l3.1 6.4 7 .9-5.1 4.9 1.3 7L12 17.6 5.7 21l1.3-7L1.9 9.1l7-.9z" fill="#ffc93c" stroke="#e8a200" stroke-width="1.4" stroke-linejoin="round"/></svg><div id="lvl">1</div></div>
     <div id="xpbar"><i id="xpfill"></i></div>
-    <div id="cash"><svg viewBox="0 0 30 22"><rect x="1" y="3" width="28" height="16" rx="3" fill="#4cc062" stroke="#23803a" stroke-width="2"/><circle cx="15" cy="11" r="4.5" fill="#bff0c4"/><text x="15" y="14.5" font-size="9" text-anchor="middle" font-weight="700" fill="#23803a" font-family="sans-serif">$</text></svg><b id="cashv">0</b></div>
+    <div id="cash"><svg viewBox="0 0 30 22"><rect x="1" y="3" width="28" height="16" rx="3" fill="#4cc062" stroke="#23803a" stroke-width="2"/><circle cx="15" cy="11" r="4.5" fill="#bff0c4"/><text x="15" y="14.5" font-size="9" text-anchor="middle" font-weight="700" fill="#23803a" font-family="sans-serif">$</text></svg><b id="cashv">0</b></div><button id="ideaB" class="hide" aria-label="Ideas for the Research Lab"></button>
   </div>
   <div class="grp r">
     <button class="hb" id="bMute" aria-label="Sound on or off"></button>
@@ -182,7 +183,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='5.5'; // bump on every republish
+const GAME_VERSION='5.6'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -1578,8 +1579,8 @@ function arrow(x,y,ang,s){ctx.save();ctx.translate(x,y);ctx.rotate(ang-Math.PI/2
 let cashRect={x:0,y:0},hudCache='';
 function measure(){const r=$('cash').getBoundingClientRect();cashRect={x:r.left+22,y:r.top+r.height/2}}
 function hud(){
-  const nx=nextC();const rs=rush.on?'on'+Math.ceil(rush.t):rush.warned?'w'+Math.ceil(S.nextRush-S.clock):'',k=[Math.floor(S.cash),S.lvl,S.xp,S.n,S.paid,S.tut,pl.pz.length,has('booth'),modalOpen,started,rs,hintT>0,rating,claimable(),S.stk.packs].join('|');if(k===hudCache)return;hudCache=k;
-  $('rate').innerHTML='<b>⭐ '+rating+'</b> '+starStr(rating)+'<small class="rl">Stars</small>';$('wxB').innerHTML=wxPill();$('wxB').classList.toggle('hide',!has('counter'));$('rate').classList.toggle('hide',!has('counter'));const cl=claimable();$('dBadge').textContent=cl;$('dBadge').classList.toggle('hide',!cl);$('cBadge').textContent=S.stk.packs;$('cBadge').classList.toggle('hide',!S.stk.packs);
+  const nx=nextC();const rs=rush.on?'on'+Math.ceil(rush.t):rush.warned?'w'+Math.ceil(S.nextRush-S.clock):'',k=[Math.floor(S.cash),S.lvl,S.xp,S.n,S.paid,S.tut,pl.pz.length,has('booth'),modalOpen,started,rs,hintT>0,rating,claimable(),S.stk.packs,Math.floor(S.rs.pts)].join('|');if(k===hudCache)return;hudCache=k;
+  $('rate').innerHTML='<b>⭐ '+rating+'</b> '+starStr(rating)+'<small class="rl">Stars</small>';$('wxB').innerHTML=wxPill();$('ideaB').innerHTML='💡 '+Math.floor(S.rs.pts)+'<small class="rl">Ideas</small>';$('ideaB').classList.toggle('hide',S.lvl<4);document.body.classList.toggle('idea',S.lvl>=4);$('wxB').classList.toggle('hide',!has('counter'));$('rate').classList.toggle('hide',!has('counter'));const cl=claimable();$('dBadge').textContent=cl;$('dBadge').classList.toggle('hide',!cl);$('cBadge').textContent=S.stk.packs;$('cBadge').classList.toggle('hide',!S.stk.packs);
   $('cashv').textContent=Math.floor(S.cash);$('lvl').textContent=S.lvl;$('xpfill').style.width=Math.min(100,S.xp/need(S.lvl)*100)+'%';
   if(rush.on||rush.warned){const ic=rush.kind==='bus'?'🚌':'🍔';$('quest').innerHTML=rush.on?'<span>'+ic+'</span> Rush hour! <b>'+Math.max(0,Math.ceil(rush.t))+'s</b> left':'<span>'+ic+'</span> Rush coming in <b>'+Math.max(0,Math.ceil(S.nextRush-S.clock))+'s</b>! Stack pizzas!';$('quest').classList.toggle('rush',true)}
   else{$('quest').classList.remove('rush');$('quest').innerHTML=nx?(S.tut>=99?piggy(nx):'<span>'+nx.ic+'</span> Next: '+nx.name+' <b>$'+(costOf(nx)-S.paid)+'</b>'):(CHAIN[S.n]?'<span>🔒</span> '+CHAIN[S.n].name+' at level '+CHAIN[S.n].lvl:'<span>🏆</span> You built everything! Keep serving!')}
@@ -2269,7 +2270,7 @@ $('bFam').onclick=()=>{togglePause(false);openFamily()};$('bPhoto').onclick=()=>
 $('mathBtn').onclick=()=>{initAudio();openMath()};$('evBtn').onclick=()=>{initAudio();sfx('tap');evOffer()};$('zhBtn').onclick=()=>{initAudio();openZh()};$('zhSayBtn').onclick=()=>{initAudio();if(zhFront)zhSay(zhOrder(zhFront))};
 $('bChef').onclick=()=>{initAudio();sfx('tap');openChef()};
 $('bDaily').onclick=()=>{initAudio();sfx('tap');openDaily()};
-$('rate').onclick=()=>{initAudio();sfx('tap');openRating()};$('wxB').onclick=()=>{initAudio();sfx('tap');openWx()};
+$('rate').onclick=()=>{initAudio();sfx('tap');openRating()};$('wxB').onclick=()=>{initAudio();sfx('tap');openWx()};$('ideaB').onclick=()=>{initAudio();sfx('tap');openShop('lab')};
 $('bUp').onclick=()=>{initAudio();sfx('tap');openUpgrades()};
 $('bMute').onclick=()=>{initAudio();toggleMute();sfx('tap')};
 $('bDesignDone').onclick=()=>closeDesign();
