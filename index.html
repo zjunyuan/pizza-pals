@@ -68,6 +68,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .up.pr{grid-template-columns:54px minmax(0,1fr)}.pseg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0 4px}.up .pseg button{min-width:0;width:100%;min-height:44px;border-radius:12px;background:#f3ead8;font-weight:700;font-size:15px;padding:0 2px;box-shadow:0 3px 0 rgba(0,0,0,.12);color:var(--ink)}.up .pseg button.on{background:var(--cheese);box-shadow:0 3px 0 #d9a520,inset 0 0 0 3px #e0a020}.pv{color:var(--green);float:right}.pn{font-size:14px;color:#6b5a45;font-weight:600}
 .up input[type=range]{width:100%;height:36px;accent-color:#e8453c;margin:4px 0 0}
 .crowd{font-weight:700;font-size:18px;margin:6px 0}
+.rp{display:flex;justify-content:space-between;gap:8px;font-size:16px;padding:4px 0;border-bottom:1px solid #f0e6d2;align-items:center}.rp:last-child{border:0}.rchart{display:flex;gap:6px;align-items:flex-end;height:130px;margin:8px 0 2px;padding:0 4px}.rchart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:13px}.rchart i{display:block;width:70%;background:var(--blue);border-radius:6px 6px 0 0}.rchart span{color:#6b5a45}
 .econ{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.1);text-align:left}.erow{display:grid;grid-template-columns:7.2em 1fr auto;gap:8px;align-items:center;font-size:16px;margin:3px 0}.erow b{white-space:nowrap}.ebar{height:14px;background:#eee3cf;border-radius:8px;overflow:hidden;display:block}.ebar i{display:block;height:100%;border-radius:8px;transition:width .25s}.econ .small{margin-top:6px}
 .roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.role{background:#fff;border-radius:16px;padding:8px 4px;font-size:13px;font-weight:500;line-height:1.2;box-shadow:0 3px 0 rgba(0,0,0,.12);border:4px solid transparent;min-height:120px}
 .role span{display:block;font-size:30px}.role b{display:block;font-size:15px;margin:2px 0}.role.on{border-color:var(--cheese);background:#fff6d6}.role:disabled{opacity:.5}
@@ -171,17 +172,20 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='2.6'; // bump on every republish
+const GAME_VERSION='2.7'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
+const LOG_F=['s','sv','$','mco','mcx','mfo','mfx','zo','zx','zc','zd'];
+function dayNum(k){const p=String(k).split('-').map(Number);return p.length===3?Date.UTC(p[0],p[1]-1,p[2])/864e5:0}
+function logInc(f,n){if(!started||!S.log)return;const d=new Date(),k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();const e=S.log[k]||(S.log[k]={});e[f]=(e[f]||0)+(n==null?1:n);const ks=Object.keys(S.log);if(ks.length>21){ks.sort((a,b)=>dayNum(a)-dayNum(b));delete S.log[ks[0]]}}
 function migrate(d){
   if(!d||typeof d!=='object')return clone(DEF);
   if(!(d.v>=2)){ // v1 -> v2: topping crates were added to the build list
@@ -204,7 +208,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -502,7 +506,7 @@ const CARC=['#ff5e5b','#3d8fd6','#ffc93c','#9b5de5','#3fae5a','#ff8fb8'];
 function need(l){return 20+l*12}
 function addXP(n){S.xp+=n;let up=false;while(S.xp>=need(S.lvl)){S.xp-=need(S.lvl);S.lvl++;up=true}
   if(up){sfx('level');toast('Level '+S.lvl+'! ⭐');confetti(pl.x,pl.y,40)}}
-function addCash(n){S.cash+=n;$('cash').classList.remove('bump');void $('cash').offsetWidth;$('cash').classList.add('bump')}
+function addCash(n){S.cash+=n;if(n>0)logInc('$',n);$('cash').classList.remove('bump');void $('cash').offsetWidth;$('cash').classList.add('bump')}
 function pile(key,x,y,z){let p=piles.find(q=>q.key===key);if(!p){p={key,x,y,z:z||0,amt:0};piles.push(p)}return p}
 function floatText(x,y,z,t,c){floats.push({x,y,z,t,c:c||'#fff',a:0})}
 function confetti(x,y,n){const cols=['#e8453c','#ffc93c','#3d8fd6','#3fae5a','#ff8fb8','#9b5de5'];for(let i=0;i<n;i++)parts.push({x,y,z:.8,vx:rnd(-2,2),vy:rnd(-2,2),vz:rnd(3,7),c:pick(cols),a:0,life:rnd(1.2,2),r:rnd(0,6),k:Math.random()<.5})}
@@ -567,13 +571,13 @@ function walk(e,tx,ty,spd,dt){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);if(d
   const st=Math.min(d,spd*dt);e.x+=dx/d*st;e.y+=dy/d*st;e.mv=true;e.phase=(e.phase||0)+dt*11;const sxd=dx-dy;if(Math.abs(sxd)>.05)e.face=sxd>0?1:-1;return false}
 function followPath(e,spd,dt){if(!e.path.length)return true;const p=e.path[0];if(walk(e,p[0],p[1],spd,dt))e.path.shift();return !e.path.length}
 function served(c){
-  queue.splice(queue.indexOf(c),1);c.heart=1.6;sfx('serve');
+  queue.splice(queue.indexOf(c),1);c.heart=1.6;sfx('serve');logInc('sv');
   stat('serve');c.want.pz.forEach(t=>stat(t));if(c.want.s)stat('soda');
   let tip=perk('bigTips')?5:0;
   if(c.kind==='kid'&&c.qT<c.pat){tip+=10;stat('kidTip');floatText(c.x,c.y,2.6,'Speedy tip! ⚡','#ffc93c')}
   if(c.kind==='granny'){tip+=3;floatText(c.x,c.y,2.6,'Thank you, dear!','#fff')}
   if(c.kind==='critic'){tip+=10;criticReview(c)}
-  if(c.zh){const z=zhTip();tip+=z;S.zhOK=(S.zhOK||0)+1;floatText(c.x,c.y,3.1,'谢谢! xièxie +$'+z,'#ffe28a');zhSay('谢谢')}
+  if(c.zh){logInc('zc');const z=zhTip();tip+=z;S.zhOK=(S.zhOK||0)+1;floatText(c.x,c.y,3.1,'谢谢! xièxie +$'+z,'#ffe28a');zhSay('谢谢')}
   S.waits.push(Math.round(c.qT));if(S.waits.length>10)S.waits.shift();
   const fs=freeSeat();
   if(fs&&Math.random()<.7){const[t,s]=fs;s.occ=c;c.table=t;c.seat=s;c.state='toSeat';c.tip=tip;c.path=s.ap.map(p=>p.slice())}
@@ -1184,9 +1188,9 @@ function drawZh(msg){const q=zhQ;let h;
   h+='<p class="small" id="zhMsg">'+(msg||'Tap the right answer for a tip!')+'</p><button class="ghost" id="zhSkip">Skip</button>';
   openModal(h,()=>{const m=$('mcard');bindSay(m);$('zhSkip').onclick=closeModal;
     m.querySelectorAll('[data-zo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.zo,o=q.opts[i],ok=q.kind==='word'?o===q.w:o===q.n;
-      if(ok){const t=zhTip();addCash(t);stat('cash',t);S.zhOK=(S.zhOK||0)+1;addXP(4);sfx('cash');confetti(pl.x,pl.y,24);const z=q.kind==='word'?q.w:[...zhNum(q.n),'🍕'];zhSay(z[0]);
+      if(ok){logInc('zo');const t=zhTip();addCash(t);stat('cash',t);S.zhOK=(S.zhOK||0)+1;addXP(4);sfx('cash');confetti(pl.x,pl.y,24);const z=q.kind==='word'?q.w:[...zhNum(q.n),'🍕'];zhSay(z[0]);
         $('mcard').innerHTML='<h2>太棒了! tài bàng le! 🎉</h2><p class="zhBig">'+z[0]+'</p><p class="py">'+z[1]+(q.kind==='word'?' = '+q.w[3]+' '+q.w[2]:' = '+q.n)+'</p><p>You earned a <b>$'+t+' tip</b>!</p><button class="big" id="mClose">Keep playing ✓</button>';$('mClose').onclick=closeModal}
-      else{sfx('nope');q.tries++;(q.bad=q.bad||[]).push(i);const key=q.kind==='word'?q.w[0]:zhNum(q.n)[0];S.zhMiss[key]=(S.zhMiss[key]||0)+1;
+      else{logInc('zx');sfx('nope');q.tries++;(q.bad=q.bad||[]).push(i);const key=q.kind==='word'?q.w[0]:zhNum(q.n)[0];S.zhMiss[key]=(S.zhMiss[key]||0)+1;
         drawZh(q.kind==='word'?'Not quite! That one is '+o[3]+'. Try again!':'Not quite! That is '+o+'. Try again!');if(q.tries>=1)setTimeout(()=>{if($('mcard')){$('mcard').querySelectorAll('.pyH').forEach(x=>x.style.visibility='visible');const p=$('pyShow');p&&p.remove()}},10)}})})}
 /* daily character card + 7-day streak */
 const ZH_DAILY=ZH_WORDS.p1.concat(ZH_WORDS.p2.filter(w=>w[0].length===2).slice(0,12));
@@ -1196,7 +1200,7 @@ function openZhCard(){zhCardSeen=true;const w=zhDailyWord(),st=S.zhDay===yday()?
   openModal('<h2>今天的字 Today\'s word</h2><div><span class="zhBig">'+w[0]+'</span>'+zhSayBtn(w[0])+'</div><p class="py">'+w[1]+'</p><p style="font-size:44px;margin:2px">'+w[2]+'</p><p><b>'+w[3]+'</b></p>'+
     '<div class="streak">'+[1,2,3,4,5,6,7].map(i=>'<i class="'+(i<=st?'on':'')+'">'+(i===7?'🏮':i)+'</i>').join('')+'</div><p class="small">Learn a word every day. 7 days in a row wins the <b>Lantern Hat</b> 🏮!</p><button class="big" id="zhLearn">学会了! I learned it (+$'+Math.round(20*TH().pay)+')</button><button class="ghost" id="zhLater">Later</button>',()=>{
     bindSay($('mcard'));setTimeout(()=>zhSay(w[0]),300);$('zhLater').onclick=closeModal;
-    $('zhLearn').onclick=()=>{S.zhStreak=next;S.zhDay=today();const t=Math.round(20*TH().pay);addCash(t);addXP(4);sfx('cash');confetti(pl.x,pl.y,24);save();
+    $('zhLearn').onclick=()=>{logInc('zd');S.zhStreak=next;S.zhDay=today();const t=Math.round(20*TH().pay);addCash(t);addXP(4);sfx('cash');confetti(pl.x,pl.y,24);save();
       if(next>=7&&!S.owned.includes(7)){S.owned.push(7);S.look.hat=7;save();openModal('<h2>7 days in a row! 🏮</h2><canvas id="prizeC" width="144" height="160" style="width:110px;height:122px"></canvas><p>You won the <b>Lantern Hat</b>! 你真棒! nǐ zhēn bàng!</p><button class="big" id="mClose">Wear it! ✓</button>',()=>{drawPreview($('prizeC'),7,null);$('mClose').onclick=closeModal})}
       else{$('mcard').innerHTML='<h2>你真棒! 🎉</h2><p class="py">nǐ zhēn bàng! (You are great!)</p><p>🔥 <b>'+next+' day'+(next>1?'s':'')+'</b> in a row. See you tomorrow for a new word!</p><button class="big" id="mClose">Keep playing ✓</button>';$('mClose').onclick=closeModal}}})}
 function zhPick(){return'<div class="lbl">🀄 Mandarin practice</div><div class="seg">'+ZH_LV.map(([k,n])=>'<button data-zl="'+k+'" class="'+(S.zh===k?'on':'')+'">'+n+'</button>').join('')+'</div><p class="small">Simplified characters. P1: single characters, pinyin always shown. P2: two-character words, pinyin on request. P3: harder words and numbers up to 99. Chinese-speaking customers, word and counting bonuses, and a daily word card.</p>'}
@@ -1244,9 +1248,9 @@ function drawMath(msg){const q=mathQ;let h;
     m.querySelectorAll('[data-sl]').forEach(p=>p.onclick=()=>{const i=+p.dataset.sl;q.on[i]=!q.on[i];sfx('pick');drawMath()});
     $('mCheck').onclick=()=>{
       if(q.kind==='change'){const tot=Math.round(q.give.reduce((a,b)=>a+b,0)*100)/100;
-        if(Math.abs(tot-q.want)<.001)return mathDone(true);sfx('nope');
+        if(Math.abs(tot-q.want)<.001){logInc('mco');return mathDone(true)}logInc('mcx');sfx('nope');
         drawMath(tot<q.want?'Not quite! That\'s '+money(tot)+'. They need a bit more. Try again! 💪':'Oops, that\'s '+money(tot)+', a bit too much. Tap money in the top row to take it back.')}
-      else{const cnt=q.on.filter(Boolean).length;if(cnt===q.k)return mathDone(true);sfx('nope');
+      else{const cnt=q.on.filter(Boolean).length;if(cnt===q.k){logInc('mfo');return mathDone(true)}logInc('mfx');sfx('nope');
         drawMath(cnt<q.k?'Almost! '+q.ask[0]+'/'+q.ask[1]+' needs more slices. Try again! 💪':'A bit too many! Tap a slice again to take the topping off.')}};
   })}
 function piggy(nx){const cost=costOf(nx),have=Math.floor(S.cash)+S.paid,p=Math.min(100,have/cost*100),go=cost-have;
@@ -1528,7 +1532,7 @@ const stLeft=()=>S.st.lim?S.st.lim*60+S.st.extra*60-S.st.used:Infinity;
 function stTick(now){
   const live=started&&!paused&&!stClosed&&document.visibilityState==='visible';
   if(!live||!stLast){stLast=live?now:0;return}
-  const sec=Math.min(1,(now-stLast)/1000);stLast=now;stDay();if(!S.st.lim)return;S.st.used+=sec;
+  const sec=Math.min(1,(now-stLast)/1000);stLast=now;logInc('s',sec);stDay();if(!S.st.lim)return;S.st.used+=sec;
   const left=stLeft();
   if(left<=300&&stWarn<1&&left>60){stWarn=1;sfx('level');toast('🌙 The shop closes in '+Math.ceil(left/60)+' minutes!')}
   if(left<=60&&stWarn<2&&left>0){stWarn=2;sfx('level');toast('🌙 1 minute left! Time to finish up.')}
@@ -1540,9 +1544,25 @@ $('bMoreTime').onclick=()=>{sfx('tap');grownGate(()=>{S.st.extra+=15;save();clos
 function stPick(){stDay();const used=Math.floor(S.st.used/60);
   return'<div class="lbl">⏰ Daily play limit</div><div class="seg st">'+ST_LIMS.map(m=>'<button data-st="'+m+'" class="'+(S.st.lim===m?'on':'')+'">'+(m?m+'m':'Off')+'</button>').join('')+'</div><p class="small" id="stInfo">Played today: <b>'+used+' min</b>'+(S.st.lim?'. Left today: <b>'+Math.max(0,Math.ceil(stLeft()/60))+' min</b>':'')+'. A friendly warning comes 5 minutes before closing. Nothing is lost when the shop closes.</p>'}
 function bindStPick(root){root.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.st.lim=+b.dataset.st;stWarn=0;save();sfx('tap');const r=root.querySelector('#gSt');if(r){r.innerHTML=stPick();bindStPick(root)}})}
+/* ---------- weekly grown-ups report ---------- */
+function zhLookup(k){for(const L of Object.values(ZH_WORDS)){const w=L.find(w=>w[0]===k);if(w)return w[1]+' · '+w[3]+' '+w[2]}for(let n=0;n<100;n++){const z=zhNum(n);if(z[0]===k)return z[1]+' · '+n}return''}
+function openReport(){
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();days.push([d,S.log[k]||{}])}
+  const sum=f=>days.reduce((a,[,e])=>a+(e[f]||0),0),mins=days.map(([,e])=>Math.round((e.s||0)/60)),mx=Math.max(10,...mins);
+  const pct=(o,x)=>o+x?Math.round(o/(o+x)*100)+'%':'–';
+  const mo=sum('mco')+sum('mfo'),mxx=sum('mcx')+sum('mfx'),zo=sum('zo'),zx=sum('zx');
+  const hard=Object.entries(S.zhMiss||{}).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const row=(a,b)=>'<div class="rp"><span>'+a+'</span><b>'+b+'</b></div>';
+  openModal('<h2>📊 This week</h2><div class="rchart">'+days.map(([d],i)=>'<div><i style="height:'+Math.max(2,mins[i]/mx*90).toFixed(0)+'px"></i><b>'+mins[i]+'</b><span>'+'SMTWTFS'[d.getDay()]+'</span></div>').join('')+'</div><p class="small" style="margin-top:0">Minutes played each day (last 7 days)</p>'+
+    '<div class="econ">'+row('⏰ Time played',sum('s')<60?'under 1 min':Math.round(sum('s')/60)+' min')+row('🍕 Customers served',sum('sv'))+row('💰 Money earned','$'+Math.round(sum('$')))+
+    row('💵 Change puzzles',sum('mco')+' right · '+pct(sum('mco'),sum('mcx')))+row('🍕 Fraction puzzles',sum('mfo')+' right · '+pct(sum('mfo'),sum('mfx')))+
+    row('🀄 Mandarin bonuses',zo+' right · '+pct(zo,zx))+row('🗣️ Chinese orders served',sum('zc'))+row('📅 Daily words learned',sum('zd')+' (streak '+(S.zhStreak||0)+')')+'</div>'+
+    '<div class="lbl">Words to practise</div>'+(hard.length?'<div class="econ">'+hard.map(([k,n])=>'<div class="rp"><span><b style="font-size:22px">'+k+'</b> '+zhLookup(k)+'</span><b>missed '+n+'×</b></div>').join('')+'</div><button class="ghost" id="rClear">Clear this list</button>':'<p class="small">None yet. Nice work!</p>')+
+    '<p class="small">Percent = right answers out of all tries. Stats are kept for 3 weeks with the save.</p><button class="big" id="rBack">Back</button>',()=>{
+    $('rBack').onclick=openGrown;if($('rClear'))$('rClear').onclick=()=>{S.zhMiss={};save();openReport()}})}
 function openGrown(){
-  openModal('<h2>Grown-ups 🔒</h2><div id="gSt">'+stPick()+'</div><div id="gMath">'+mathPick()+'</div><div id="gZh">'+zhPick()+'</div><div class="seg"><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
-    bindMathPick($('gMath'));bindZhPick($('gZh'));bindStPick($('mcard'));$('gDone').onclick=closeModal;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
+  openModal('<h2>Grown-ups 🔒</h2><div id="gSt">'+stPick()+'</div><div id="gMath">'+mathPick()+'</div><div id="gZh">'+zhPick()+'</div><div class="seg"><button id="gRep">📊 Weekly report</button><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
+    bindMathPick($('gMath'));bindZhPick($('gZh'));bindStPick($('mcard'));$('gDone').onclick=closeModal;$('gRep').onclick=openReport;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
 }
 /* ---------- shop name (kid-safe, short) ---------- */
 const NAME_MAX=16,NAME_BAD=['poo','poop','butt','fart','stupid','dumb','idiot','hate','kill','sex','damn','hell','crap','shit','fuck','bitch','ass'];
