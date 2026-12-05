@@ -62,7 +62,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 #designBar button{background:var(--green);color:#fff;font-weight:700;font-size:20px;border-radius:16px;padding:10px 18px;min-height:48px;box-shadow:0 4px 0 #23803a}
 .ghost{background:none;color:#6b5a45;font-weight:700;font-size:16px;text-decoration:underline;margin:6px auto 0;display:block;min-height:44px}
 .tabs{display:flex;gap:6px;margin:6px 0 10px}.tab{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12);padding:4px}.tab.on{background:var(--cheese)}
-.up.pr{grid-template-columns:54px minmax(0,1fr)}.pv{color:var(--green);float:right}.pn{font-size:14px;color:#6b5a45;font-weight:600}
+.up.pr{grid-template-columns:54px minmax(0,1fr)}.pseg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0 4px}.up .pseg button{min-width:0;width:100%;min-height:44px;border-radius:12px;background:#f3ead8;font-weight:700;font-size:15px;padding:0 2px;box-shadow:0 3px 0 rgba(0,0,0,.12);color:var(--ink)}.up .pseg button.on{background:var(--cheese);box-shadow:0 3px 0 #d9a520,inset 0 0 0 3px #e0a020}.pv{color:var(--green);float:right}.pn{font-size:14px;color:#6b5a45;font-weight:600}
 .up input[type=range]{width:100%;height:36px;accent-color:#e8453c;margin:4px 0 0}
 .crowd{font-weight:700;font-size:18px;margin:6px 0}
 .econ{background:#fff;border-radius:16px;padding:10px 12px;margin:8px 0;box-shadow:0 3px 0 rgba(0,0,0,.1);text-align:left}.erow{display:grid;grid-template-columns:7.2em 1fr auto;gap:8px;align-items:center;font-size:16px;margin:3px 0}.erow b{white-space:nowrap}.ebar{height:14px;background:#eee3cf;border-radius:8px;overflow:hidden;display:block}.ebar i{display:block;height:100%;border-radius:8px;transition:width .25s}.econ .small{margin-top:6px}
@@ -167,7 +167,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='2.3'; // bump on every republish
+const GAME_VERSION='2.4'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -1299,7 +1299,7 @@ function resetLayout(){S.layout={};placeAll();afterMove();save();sfx('unlock');t
 
 /* ---- shop menu: upgrades, menu prices, helpers ---- */
 const PRICE_BASE={c:15,p:18,v:18,s:5},PRICE_NAMES=['Super cheap','Cheap','Normal','Pricey','Fancy'];
-const priceOf=t=>Math.round(PRICE_BASE[t]*(1+.2*S.prices[t])*TH().pay);
+const priceAt=(t,v)=>Math.round(PRICE_BASE[t]*(1+.2*v)*TH().pay),priceOf=t=>priceAt(t,S.prices[t]);
 function crowdFactor(){const ks=menu().concat(has('soda')?['s']:[]);return 1+ks.reduce((a,k)=>a+S.prices[k],0)/ks.length*.18}
 const ROLES={baker:['🍞','Baker','Brings pizzas and sodas to the counter','#3fae5a',()=>true,''],
   cleaner:['🧽','Cleaner','Wipes messy tables for you','#3d8fd6',()=>has('table1'),'Build a table first'],
@@ -1340,7 +1340,7 @@ function openShop(tab){
   }else if(shopTab==='price'){
     const items=[['c','🧀','Cheese pizza']].concat(has('pep')?[['p','🍕','Pepperoni pizza']]:[],has('veg')?[['v','🥦','Veggie pizza']]:[],has('soda')?[['s','🥤','Soda']]:[]);
     body='<p>Cheap prices bring <b>more customers</b>. High prices bring <b>fewer customers</b>, but each one pays more. Find the best mix!</p><div class="econ" id="econ"></div>'+items.map(([k,ic,n])=>
-      '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><input type="range" min="-2" max="2" step="1" value="'+S.prices[k]+'" data-p="'+k+'" aria-label="'+n+' price"><div class="pn" id="pn'+k+'">'+priceLbl(S.prices[k])+'</div></div></div>').join('');
+      '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><div class="pseg" role="radiogroup" aria-label="'+n+' price">'+[-2,-1,0,1,2].map(v=>'<button data-p="'+k+'" data-v="'+v+'" class="'+(S.prices[k]===v?'on':'')+'" aria-label="'+PRICE_NAMES[v+2]+'">$'+priceAt(k,v)+'</button>').join('')+'</div><div class="pn" id="pn'+k+'">'+priceLbl(S.prices[k])+'</div></div></div>').join('');
   }else if(shopTab==='design'){
     body=has('table1')?'<p>Move your ovens, tables, crates and more to make the shop look how you like!</p><p class="small">Drag a station to move it. Drag the floor to look around. Things turn red where they can\'t go.</p><button class="big" id="bDesignGo">🛠️ Start designing</button><button class="ghost" id="bLayReset">Put everything back</button>'+'<button class="ghost" id="bNameD">✏️ Name your shop</button>':'<p>🔒 Build a table first, then you can move things around!</p>';
   }else{
@@ -1355,7 +1355,7 @@ function openShop(tab){
     m.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{sfx('tap');openShop(b.dataset.tab)});
     m.querySelectorAll('.up button[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k,c=UPCOST[S.up[k]];if(S.cash>=c&&S.up[k]<4){S.cash-=c;S.up[k]++;sfx('unlock');confetti(pl.x,pl.y,20);addXP(5);save();openShop('up')}});
     const crowd=()=>{const el=$('econ');if(el)el.innerHTML=econHTML()};crowd();
-    m.querySelectorAll('[data-p]').forEach(r=>r.oninput=()=>{const k=r.dataset.p;S.prices[k]=+r.value;$('pv'+k).textContent='$'+priceOf(k);$('pn'+k).textContent=priceLbl(S.prices[k]);sfx('coin');crowd()});
+    m.querySelectorAll('[data-p]').forEach(r=>r.onclick=()=>{const k=r.dataset.p;S.prices[k]=+r.dataset.v;m.querySelectorAll('[data-p="'+k+'"]').forEach(x=>x.classList.toggle('on',x===r));save();$('pv'+k).textContent='$'+priceOf(k);$('pn'+k).textContent=priceLbl(S.prices[k]);sfx('coin');crowd()});
     if($('bDesignGo'))$('bDesignGo').onclick=openDesign;if($('bNameD'))$('bNameD').onclick=()=>openName(()=>openShop('design'));if($('bLayReset'))$('bLayReset').onclick=()=>{resetLayout();openShop('design')};
     m.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{S.staff[+b.dataset.slot]=b.dataset.role;syncHelpers();sfx('serve');save();openShop('staff')});
   });
