@@ -56,7 +56,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .big2{font-size:24px;color:#e8453c}.tray{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;min-height:56px;background:#fff6d6;border-radius:16px;padding:8px;margin:6px 0}.tray.give{background:none}
 .tray .cash{flex:0 0 auto;width:auto;margin:0;padding:0 8px}.cash{min-width:60px;min-height:46px;border-radius:10px;background:#7ad66d;border:3px solid #23803a;font-weight:700;font-size:18px;color:#123d1c}.cash.coin{min-width:52px;border-radius:50%;background:#ffd35c;border-color:#c9951a}
 .fzw{display:flex;justify-content:center}.fz path{cursor:pointer}.mmsg{background:#ffe1dc;border-radius:14px;padding:8px;font-weight:600}
-.seg{display:flex;gap:6px;margin:6px 0}.seg button{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}.seg button.on{background:var(--cheese)}
+.seg{display:flex;gap:6px;margin:6px 0}.seg.st{flex-wrap:wrap}.seg.st button{flex:1 0 22%}.seg button{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12)}.seg button.on{background:var(--cheese)}
 .up.town .ic{font-size:34px}
 #designBar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#fff;border-radius:22px;padding:8px 8px 8px 18px;font-size:clamp(16px,4vw,22px);box-shadow:0 6px 0 rgba(0,0,0,.18);border:4px solid var(--cheese);z-index:6;white-space:nowrap}
 #designBar button{background:var(--green);color:#fff;font-weight:700;font-size:20px;border-radius:16px;padding:10px 18px;min-height:48px;box-shadow:0 4px 0 #23803a}
@@ -149,6 +149,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 <div id="tip" class="hide"></div>
 <div id="toast"></div>
 
+<div id="closedOv" class="ov hide" style="z-index:11"><div class="card"><h2>The shop is closed for today 🌙</h2><p style="font-size:54px;margin:4px">🍕😴</p><p>Great work, chef! Your shop and all your money are saved. Come back tomorrow for more customers!</p><button class="ghost" id="bMoreTime">🔒 Grown-ups: add 15 minutes</button></div></div>
 <div id="modal" class="ov hide"><div class="card" id="mcard"></div></div>
 
 <div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><button class="big gray" id="bGrown">🔒 Grown-ups</button><div class="seg"><button id="bFam">☁️ Family sync</button><button id="bCode">💾 Save code</button></div><button class="ghost" id="bName">✏️ Name your shop</button><div class="small ver"></div></div></div>
@@ -167,14 +168,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='2.4'; // bump on every republish
+const GAME_VERSION='2.5'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,name:'',math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,name:'',st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -200,7 +201,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -1449,9 +1450,28 @@ function pinForgot(next){
     $('pANo').onclick=closeModal;
     $('pAOk').onclick=()=>{if(parseInt($('pAns').value,10)===a*b){pinSet(null);pinPad('new',next)}else{$('pAMsg').textContent='That\'s not it. Try again or cancel.';$('pAns').value=''}}});
 }
+/* ---------- screen time (grown-ups) ---------- */
+const ST_LIMS=[0,20,30,45,60,90,120];let stLast=0,stClosed=false,stWarn=0;
+function stDay(){const d=today();if(S.st.day!==d){S.st.day=d;S.st.used=0;S.st.extra=0;stWarn=0}}
+const stLeft=()=>S.st.lim?S.st.lim*60+S.st.extra*60-S.st.used:Infinity;
+function stTick(now){
+  const live=started&&!paused&&!stClosed&&document.visibilityState==='visible';
+  if(!live||!stLast){stLast=live?now:0;return}
+  const sec=Math.min(1,(now-stLast)/1000);stLast=now;stDay();if(!S.st.lim)return;S.st.used+=sec;
+  const left=stLeft();
+  if(left<=300&&stWarn<1&&left>60){stWarn=1;sfx('level');toast('🌙 The shop closes in '+Math.ceil(left/60)+' minutes!')}
+  if(left<=60&&stWarn<2&&left>0){stWarn=2;sfx('level');toast('🌙 1 minute left! Time to finish up.')}
+  if(left<=0)stClose();
+}
+function stClose(){stClosed=true;if(modalOpen)closeModal();if(design)closeDesign&&closeDesign();save();pushNow&&pushNow(true);$('closedOv').classList.remove('hide')}
+function stOpen(){stClosed=false;stWarn=stLeft()>300?0:1;$('closedOv').classList.add('hide');lastT=performance.now()}
+$('bMoreTime').onclick=()=>{sfx('tap');grownGate(()=>{S.st.extra+=15;save();closeModal();stOpen();toast('15 more minutes! ⏰')})};
+function stPick(){stDay();const used=Math.floor(S.st.used/60);
+  return'<div class="lbl">⏰ Daily play limit</div><div class="seg st">'+ST_LIMS.map(m=>'<button data-st="'+m+'" class="'+(S.st.lim===m?'on':'')+'">'+(m?m+'m':'Off')+'</button>').join('')+'</div><p class="small" id="stInfo">Played today: <b>'+used+' min</b>'+(S.st.lim?'. Left today: <b>'+Math.max(0,Math.ceil(stLeft()/60))+' min</b>':'')+'. A friendly warning comes 5 minutes before closing. Nothing is lost when the shop closes.</p>'}
+function bindStPick(root){root.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{S.st.lim=+b.dataset.st;stWarn=0;save();sfx('tap');const r=root.querySelector('#gSt');if(r){r.innerHTML=stPick();bindStPick(root)}})}
 function openGrown(){
-  openModal('<h2>Grown-ups 🔒</h2><div id="gMath">'+mathPick()+'</div><div class="seg"><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
-    bindMathPick($('gMath'));$('gDone').onclick=closeModal;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
+  openModal('<h2>Grown-ups 🔒</h2><div id="gSt">'+stPick()+'</div><div id="gMath">'+mathPick()+'</div><div class="seg"><button id="gPin">🔑 Change PIN</button><button id="gReset">🗑️ Start over</button></div><button class="big" id="gDone">Done</button>',()=>{
+    bindMathPick($('gMath'));bindStPick($('mcard'));$('gDone').onclick=closeModal;$('gReset').onclick=()=>confirmReset(1);$('gPin').onclick=()=>pinPad('new',openGrown)});
 }
 /* ---------- shop name (kid-safe, short) ---------- */
 const NAME_MAX=16,NAME_BAD=['poo','poop','butt','fart','stupid','dumb','idiot','hate','kill','sex','damn','hell','crap','shit','fuck','bitch','ass'];
@@ -1487,9 +1507,9 @@ function resize(){const vv=window.visualViewport;W=Math.round(vv&&vv.scale<=1.01
   BIG=Math.min(W,H)>=600;TW=BIG?Math.max(46,Math.min(92,W*.97/13.6,(H-130)/7.4)):Math.max(46,Math.min(92,Math.min(W,H*1.25)/11));if(design)TW=Math.max(28,Math.min(TW*.8,W/12.5,H/8.2));HW=TW/2;HH=TW/4;ZH=TW*.55;SC=TW/64;measure()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,200);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);addEventListener('pageshow',()=>{resize();setTimeout(resize,300)});addEventListener('load',()=>{setTimeout(resize,300);setTimeout(resize,1200)});
 let lastT=performance.now(),rateT=0;
-function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;stTick(now);
   if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L)}
-  if(started&&!paused&&!modalOpen&&!design){update(dt);S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
+  if(started&&!paused&&!modalOpen&&!design&&!stClosed){update(dt);S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
   else T+=dt;
   render();hud();requestAnimationFrame(frame)}
 
@@ -1521,7 +1541,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
