@@ -185,7 +185,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='7.1'; // bump on every republish
+const GAME_VERSION='7.2'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -230,7 +230,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.rs&&typeof d.rs==='object'){o.rs={pts:Math.floor(num(d.rs.pts,0,0,1e6)),have:Array.isArray(d.rs.have)?d.rs.have.filter(x=>typeof x==='string').slice(0,20):[]}}if(Array.isArray(d.crew))o.crew=[0,1,2,3,4].map(i=>{const c=d.crew[i];return c&&typeof c==='object'&&TRAITS[c.t]&&CREW_N.includes(c.n)?{n:c.n,sk:typeof c.sk==='string'&&/^#[0-9a-f]{6}$/i.test(c.sk)?c.sk:'#e9b48a',t:c.t}:null});if(Array.isArray(d.zhList))o.zhList=d.zhList.map(zhWOk).filter(Boolean).slice(0,200);o.zhLi=Math.floor(num(d.zhLi,0,0,1e4));if(Array.isArray(d.zhHist))o.zhHist=d.zhHist.map(zhWOk).filter(Boolean).slice(-7);if(d.zhToday&&typeof d.zhToday==='object'&&typeof d.zhToday.d==='string'&&zhWOk(d.zhToday.w))o.zhToday={d:d.zhToday.d.slice(0,12),w:zhWOk(d.zhToday.w)};o.fur=Math.floor(num(d.fur,0,0,2));o.patio=d.patio?1:0;o.ctr=Math.floor(num(d.ctr,0,0,2));o.moodHi=d.moodHi?1:0;if(d.dayPz&&typeof d.dayPz==='object')for(const k of Object.keys(d.dayPz).slice(0,20))if(k.length<12)o.dayPz[k]=Math.floor(num(d.dayPz[k],0,0,1e6));o.zhOft=Math.floor(num(d.zhOft,1,0,2));if(d.wb&&typeof d.wb==='object')o.wb={d:String(d.wb.d||'').slice(0,12),got:num(d.wb.got,0,0,1e9)};o.till=Math.floor(num(d.till,0,0,3));o.uni=d.uni?1:0;
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.rs&&typeof d.rs==='object'){o.rs={pts:Math.floor(num(d.rs.pts,0,0,1e6)),have:Array.isArray(d.rs.have)?d.rs.have.filter(x=>typeof x==='string').slice(0,20):[]}}if(Array.isArray(d.crew))o.crew=[0,1,2,3,4].map(i=>{const c=d.crew[i];return c&&typeof c==='object'&&TRAITS[c.t]&&CREW_N.includes(c.n)?{n:c.n,sk:typeof c.sk==='string'&&/^#[0-9a-f]{6}$/i.test(c.sk)?c.sk:'#e9b48a',t:c.t}:null});if(Array.isArray(d.zhList))o.zhList=d.zhList.map(zhWOk).filter(Boolean).slice(0,200);o.zhLi=Math.floor(num(d.zhLi,0,0,1e4));if(Array.isArray(d.zhHist))o.zhHist=d.zhHist.map(zhWOk).filter(Boolean).slice(-7);if(d.zhToday&&typeof d.zhToday==='object'&&typeof d.zhToday.d==='string'&&zhWOk(d.zhToday.w))o.zhToday={d:d.zhToday.d.slice(0,12),w:zhWOk(d.zhToday.w)};o.fur=Math.floor(num(d.fur,0,0,2));o.patio=d.patio?1:0;o.tf=d.tf?1:0;o.ctr=Math.floor(num(d.ctr,0,0,2));o.moodHi=d.moodHi?1:0;if(d.dayPz&&typeof d.dayPz==='object')for(const k of Object.keys(d.dayPz).slice(0,20))if(k.length<12)o.dayPz[k]=Math.floor(num(d.dayPz[k],0,0,1e6));o.zhOft=Math.floor(num(d.zhOft,1,0,2));if(d.wb&&typeof d.wb==='object')o.wb={d:String(d.wb.d||'').slice(0,12),got:num(d.wb.got,0,0,1e9)};o.till=Math.floor(num(d.till,0,0,3));o.uni=d.uni?1:0;
   if(d.emp&&typeof d.emp==='object'){o.emp={mgr:Array.isArray(d.emp.mgr)?d.emp.mgr.filter(k=>TOWNS[k]).slice(0,10):[],pot:{}};if(d.emp.pot&&typeof d.emp.pot==='object')for(const k in d.emp.pot)if(TOWNS[k])o.emp.pot[k]=num(d.emp.pot[k],0,0,1e6)}
   if(d.bank&&typeof d.bank==='object')o.bank={bal:Math.floor(num(d.bank.bal,0,0,1e7)),got:Math.floor(num(d.bank.got,0,0,1e7))};
   if(d.cat&&typeof d.cat==='object'){const okJ=j=>j&&typeof j==='object'&&CAT.some(c=>c[1]===j.name)?{name:j.name,k:['c','p','v','s','any'].includes(j.k)?j.k:'any',n:Math.floor(num(j.n,1,1,99)),got:Math.floor(num(j.got,0,0,99)),t:num(j.t,0,0,999),amt:Math.floor(num(j.amt,0,0,1e5)),ic:typeof j.ic==='string'?j.ic.slice(0,4):'📋'}:null;
@@ -298,6 +298,7 @@ const EXM={coconut:['🥥','Coconut water',99,5,0,'coconut'],coffee:['☕','Coff
 const barOn=()=>false,exList=()=>Object.keys(EXM).filter(k=>EXM[k][5]&&mlv(EXM[k][5])>0&&(!EXM[k][4]||EXM[k][4]===S.town)),barStock={},barT={};Object.keys(EXM).forEach(k=>{barStock[k]=0;barT[k]=0});
 const exPrice=c=>(c.want.x||[]).reduce((a,k)=>a+Math.round((EXM[k][3]+(EXM[k][5]&&mlv(EXM[k][5])>=3?2:0))*TH().pay),0);
 const CRATE_MAX=6;
+const TOP_FIRST=1,PREP_MAX=3;// set TOP_FIRST=0 to go back to bake-then-top
 const crates=[{id:'pep',t:'p',x0:11.6,x1:12.4,y0:4.4,y1:5.0,px:12,py:5.5,stock:CRATE_MAX,tm:0},{id:'veg',t:'v',x0:13.0,x1:13.8,y0:4.4,y1:5.0,px:13.4,py:5.5,stock:CRATE_MAX,tm:0}];
 let piles=[],tables=[],customers=[],queue=[],cars=[],flys=[],coins=[],hudCoins=[],floats=[],parts=[],puffs=[],rings=[];
 function mkTables(){
@@ -982,11 +983,12 @@ function update(dt){
   const cap=capNow();
   pl.tPick-=dt;pl.tDrop-=dt;pl.tTop-=dt;
   if(pl.tPick<=0){
-    for(const o of ovens)if(has(o.id)&&o.stock>0&&pl.pz.length<cap&&dist(pl.x,pl.y,o.px,o.py)<1.05){o.stock--;pl.pz.push('c');pl.tPick=.13;pl.bounce=1;sfx('pick');fly('c',o.px,o.py-.6,1.2,pl.x,pl.y,1.1);if(S.tut===3)S.tut=4;break}
+    for(const o of ovens)if(has(o.id)&&o.stock>0&&pl.pz.length<cap&&dist(pl.x,pl.y,o.px,o.py)<1.05){const t=ovenPick(o,plNeed());pl.pz.push(t);pl.tPick=.13;pl.bounce=1;sfx('pick');fly(t,o.px,o.py-.6,1.2,pl.x,pl.y,1.1);if(S.tut===3)S.tut=4;break}
     if(has('soda')&&sodaM.stock>0&&pl.s<cap&&pl.tPick<=0&&dist(pl.x,pl.y,sodaM.px,sodaM.py)<1.05){sodaM.stock--;pl.s++;pl.tPick=.13;sfx('pick');fly('s',sodaM.px,sodaM.py-.6,1.5,pl.x,pl.y,1.0)}
   }
   crates.forEach(k=>{if(!has(k.id))return;const rate=perk('toppingFast')?1.5:3;if(k.stock<CRATE_MAX){k.tm+=dt;if(k.tm>=rate){if(useStock(k.t==='p'?'pep':'veg')){k.tm=0;k.stock++}else k.tm=rate}}else k.tm=0;
-    if(pl.tTop<=0&&still&&k.stock>0&&dist(pl.x,pl.y,k.px,k.py)<.95){const i=pl.pz.lastIndexOf('c');if(i>=0){pl.pz[i]=k.t;k.stock--;pl.tTop=.28;pl.bounce=1;sfx('serve');sparkle(pl.x,pl.y,5)}}});
+    if(pl.tTop<=0&&still&&k.stock>0&&dist(pl.x,pl.y,k.px,k.py)<.95){const i=pl.pz.lastIndexOf('c');if(i>=0){pl.pz[i]=k.t;k.stock--;pl.tTop=.28;pl.bounce=1;sfx('serve');sparkle(pl.x,pl.y,5)}
+      else if(TOP_FIRST&&(k.prep||0)<Math.min(PREP_MAX,Math.max(1,plNeed().filter(t=>t===k.t).length))){k.prep=(k.prep||0)+1;k.stock--;pl.tTop=.35;pl.bounce=1;sfx('serve');spark(k.px,k.py,1,4);const o=topOven();if(o)fly(k.t,k.px,k.py,.8,(o.x0+o.x1)/2,3.3,1.0);if(!S.tf){S.tf=1;hint('Topping added! Now bake it 🔥','Grab it from the oven',5)}}}});
   // drive-thru window delivery first (bulk orders)
   const car0=cars.find(c=>c.state==='wait');
   if(has('drive')&&car0&&pl.tDrop<=0&&dist(pl.x,pl.y,WINDOW.x,WINDOW.y)<1.15){
@@ -1094,10 +1096,11 @@ function updateHelper(dt,h){
     const src=ov.filter(o=>o.stock>0).sort((a,b)=>b.stock-a.stock)[0];
     h.why=counter.pz.length>=pzCap()?'full':!src?(S.pan.dough<=0&&!S.auto?'dough':pl.pz.length?'you':'oven'):null;
     const dm=cookNeeds();if(dm.x&&counter.ex.length<exCap()){h.state='toMach';h.mk=dm.x;h.it=0;h.why=null;return}
-    if(counter.pz.length<pzCap()&&src){h.state='toOven';h.src=src;h.it=0;h.tops=dm.tops}
+    if(counter.pz.length<pzCap()&&src){h.src=src;h.it=0;h.tops=dm.tops;const tp=TOP_FIRST&&dm.tops.find(t=>{const k=crates.find(k=>k.t===t&&has(k.id));return k&&k.stock>0&&(k.prep||0)<Math.min(PREP_MAX,dm.tops.filter(x=>x===t).length)});if(tp){h.state='toPrep';h.tp=tp}else h.state='toOven'}
     else if(has('soda')&&counter.s<3&&sodaM.stock>0){h.state='toSoda';h.it=0}
     else if(dist(h.x,h.y,8,5.8)>.1)npcGo(h,8,5.8,dt)}
-  else if(h.state==='toOven'){if(npcGo(h,h.src.px,h.src.py+.05,dt)){h.t+=dt;if(h.t>.2){h.t=0;if(h.src.stock>0&&h.pz.length<cap){h.src.stock--;h.pz.push('c');fly('c',h.src.px,h.src.py-.6,1.2,h.x,h.y,1.1)}else{const tp=(h.tops||[]).find(t=>crates.some(k=>k.t===t&&has(k.id)&&k.stock>0));h.state=tp?'toCrate':(has('soda')&&counter.s<3&&sodaM.stock>0)?'toSoda':'toCounter';h.tp=tp}}}}
+  else if(h.state==='toOven'){if(npcGo(h,h.src.px,h.src.py+.05,dt)){h.t+=dt;if(h.t>.2){h.t=0;if(h.src.stock>0&&h.pz.length<cap){const t=ovenPick(h.src,h.tops);if(t!=='c')h.tops.splice(h.tops.indexOf(t),1);h.pz.push(t);fly(t,h.src.px,h.src.py-.6,1.2,h.x,h.y,1.1)}else{const tp=(h.tops||[]).find(t=>crates.some(k=>k.t===t&&has(k.id)&&k.stock>0));h.state=tp?'toCrate':(has('soda')&&counter.s<3&&sodaM.stock>0)?'toSoda':'toCounter';h.tp=tp}}}}
+  else if(h.state==='toPrep'){const k=crates.find(k=>k.t===h.tp&&has(k.id));if(!k){h.state='toOven';return}if(npcGo(h,k.px,k.py+.05,dt)){h.t+=dt;if(h.t>.3){h.t=0;const want=Math.min(PREP_MAX,(h.tops||[]).filter(t=>t===h.tp).length);if(k.stock>0&&(k.prep||0)<want){k.prep=(k.prep||0)+1;k.stock--;spark(k.px,k.py,1,3);const o=topOven()||h.src;fly(k.t,k.px,k.py,.8,(o.x0+o.x1)/2,3.3,1.0)}else h.state='toOven'}}}
   else if(h.state==='toCrate'){const k=crates.find(k=>k.t===h.tp&&has(k.id));if(!k){h.state='toCounter';return}if(npcGo(h,k.px,k.py+.05,dt)){h.t+=dt;if(h.t>.25){h.t=0;const i=h.pz.indexOf('c'),left=(h.tops||[]).filter(t=>t===h.tp).length;if(k.stock>0&&i>=0&&left>0){h.pz[i]=h.tp;k.stock--;h.tops.splice(h.tops.indexOf(h.tp),1);spark(h.x,h.y,1,3)}else{const tp=(h.tops||[]).find(t=>t!==h.tp&&crates.some(k=>k.t===t&&has(k.id)&&k.stock>0));if(tp&&h.pz.includes('c')){h.tp=tp}else h.state='toCounter'}}}}
   else if(h.state==='toMach'){const k=h.mk,p=layPos(k);if(!mlv(k)){h.state='idle';return}if(npcGo(h,p[0]+.4,p[1]+1.1,dt)){h.t+=dt;if(h.t>.3){h.t=0;const it=MITEM(k);if(mStock[k]>0&&it&&(h.ex||[]).length<2){mStock[k]--;(h.ex=h.ex||[]).push(it);fly(it,p[0]+.4,p[1]+.3,.8,h.x,h.y,1.1);const n=cookNeeds();if(n.x===k&&h.ex.length<2)return}h.state='toCounter'}}}
   else if(h.state==='toSoda'){if(npcGo(h,sodaM.px,sodaM.py+.05,dt)){h.t+=dt;if(h.t>.2){h.t=0;if(sodaM.stock>0&&h.s<scap){sodaM.stock--;h.s++;fly('s',sodaM.px,sodaM.py-.6,1.5,h.x,h.y,1.0)}else h.state=h.pz.length||h.s?'toCounter':'idle'}}}
@@ -1106,6 +1109,10 @@ function updateHelper(dt,h){
 }
 
 /* ================= GUIDE ================= */
+// take one pizza from an oven: a topping the line needs if one is loaded, else plain cheese
+const topOven=()=>{const c=crates.find(k=>has(k.id))||crates[0];return ovens.filter(o=>has(o.id)).sort((a,b)=>dist(a.px,a.py,c.px,c.py)-dist(b.px,b.py,c.px,c.py))[0]};
+function ovenPick(o,need){o.stock--;if(TOP_FIRST)for(const t of need||[])if(t!=='c'){const k=crates.find(k=>k.t===t&&has(k.id)&&k.prep>0);if(k){k.prep--;return t}}return'c'}
+function plNeed(){const a=[];queue.slice(0,3).forEach(c=>remaining(c.want.pz,c.got.pz).forEach(t=>a.push(t)));const car0=cars.find(c=>c.state==='wait');if(car0)remaining(car0.want.pz,car0.got.pz).forEach(t=>a.push(t));return remaining(a,pl.pz.concat(counter.pz))}
 function guideTarget(){
   const nx=nextC();
   if(S.tut<3&&nx)return{x:nx.x,y:nx.y,pad:1};
@@ -1121,9 +1128,9 @@ function guideTarget(){
   // a special topping is needed that nobody has made yet
   const front=queue[0];
   if(front&&has('counter')){const need=remaining(front.want.pz,front.got.pz).filter(t=>t!=='c'&&!counter.pz.includes(t)&&!pl.pz.includes(t));
-    if(need.length){const k=crates.find(k=>k.t===need[0]);if(pl.pz.includes('c')&&k)return{x:k.px,y:k.py};if(!pl.pz.length)return oven()}}
+    if(need.length){const k=crates.find(k=>k.t===need[0]&&has(k.id));if(pl.pz.includes('c')&&k)return{x:k.px,y:k.py};if(TOP_FIRST&&k&&!k.prep&&k.stock>0&&pl.pz.length<capNow())return{x:k.px,y:k.py};if(!pl.pz.length)return oven()}}
   if(car0&&has('drive')&&pl.pz.some(t=>remaining(car0.want.pz,car0.got.pz).includes(t)))return WINDOW;
-  if(car0&&has('drive')){const need=remaining(car0.want.pz,car0.got.pz).filter(t=>t!=='c'&&!pl.pz.includes(t));if(need.length&&pl.pz.includes('c')){const k=crates.find(k=>k.t===need[0]);if(k)return{x:k.px,y:k.py}}}
+  if(car0&&has('drive')){const need=remaining(car0.want.pz,car0.got.pz).filter(t=>t!=='c'&&!pl.pz.includes(t));if(need.length){const k=crates.find(k=>k.t===need[0]&&has(k.id));if(k&&(pl.pz.includes('c')||TOP_FIRST&&!k.prep&&k.stock>0))return{x:k.px,y:k.py};if(k&&k.prep)return oven()}}
   if(rush.warned&&!rush.on&&pl.pz.length<capNow())return oven();
   if(front&&!remaining(front.want.pz,front.got.pz).length){const xn=remaining(front.want.x||[],front.got.x||[]).filter(k=>!counter.ex.includes(k)&&!pl.ex.includes(k));if(xn.length&&!pl.pz.length){const mk=EXM[xn[0]][5];if(mk&&mlv(mk)){const p=layPos(mk);return{x:p[0]+.4,y:p[1]+1.1}}}}
   if(pl.pz.length||pl.s>0||pl.ex.length){if(has('counter'))return{x:10.5,y:7.0}}
@@ -1494,6 +1501,7 @@ function drawOven(o){const ot=mlv('oven');
   box(o.x1-.55,2.15,o.x1-.2,2.5,1.1,.55,'#9a3b2b');
   if(Math.sin(T*2+o.x0)>0){const sm=P(o.x1-.37,2.32,1.75+((T*.8)%1)*.6);ell(sm[0],sm[1],5*SC,4*SC,'rgba(255,255,255,.5)')}
   const st=P(m-.2,2.75,1.1);pizzaStack(st[0],st[1],o.stock,SC*1.05);
+  if(TOP_FIRST&&o===topOven())crates.forEach((k,i)=>{if(!has(k.id)||!k.prep)return;const q=P(o.x0+.2+i*.95,3.3,1.35);rrect(q[0]-20*SC,q[1]-10*SC,40*SC,20*SC,10*SC);ctx.fillStyle='#fff';ctx.fill();ctx.strokeStyle=k.t==='p'?'#e8453c':'#3fae5a';ctx.lineWidth=2*SC;ctx.stroke();slice(q[0]-8*SC,q[1],SC*.6,k.t);txt('×'+k.prep,q[0]+8*SC,q[1]+1*SC,Math.round(11*SC),'#2b2118')});
   // timer ring
   if(o.stock<OVMAX[S.up.turbo]){const tp=o.t/ovtNow(),q=P(o.x0+.3,3.2,1.35);ctx.beginPath();ctx.arc(q[0],q[1],7*SC,-Math.PI/2,-Math.PI/2+tp*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke()}
 }
@@ -2366,8 +2374,9 @@ function updateServer(dt,h){
   if(c&&c.zh){c.zhW=(c.zhW||0)+.2;if(c.zhW>(counter.pz.length>=5?20:35)){c.zh=false;floatText(c.x,c.y,2.6,'🛎️ I can help!','#fff')}else h.why='zh'}
   const tgt=c&&!c.zh?c:null;
   const needP=tgt?remaining(remaining(tgt.want.pz,tgt.got.pz),counter.pz):[],needS=tgt?Math.max(0,tgt.want.s-tgt.got.s-counter.s):0,lack=remaining(needP,h.pz);
-  if(h.state==='oven'){const o=h.obj;if(o.stock>0&&lack.length&&h.pz.length<cap){o.stock--;h.pz.push('c');fly('c',o.px,o.py-.6,1.2,h.x,h.y,1.1);return}h.state='idle'}
+  if(h.state==='oven'){const o=h.obj;if(o.stock>0&&lack.length&&h.pz.length<cap){const t=ovenPick(o,lack);h.pz.push(t);fly(t,o.px,o.py-.6,1.2,h.x,h.y,1.1);return}h.state='idle'}
   else if(h.state==='crate'){const k=h.obj,i=h.pz.indexOf('c');if(k.stock>0&&i>=0){h.pz[i]=k.t;k.stock--;sparkle(h.x,h.y,4)}h.state='idle';return}
+  else if(h.state==='prep'){const k=h.obj,n=lack.filter(t=>t===k.t).length;if(k.stock>0&&(k.prep||0)<Math.min(PREP_MAX,n)){k.prep=(k.prep||0)+1;k.stock--;spark(k.px,k.py,1,3);return}h.state='idle'}
   else if(h.state==='soda'){if(sodaM.stock>0&&h.s<Math.min(scapS(),needS)){sodaM.stock--;h.s++;fly('s',sodaM.px,sodaM.py-.6,1.5,h.x,h.y,1);return}h.state='idle'}
   else if(h.state==='drop'){if(h.pz.length&&counter.pz.length<12){const t=h.pz.pop();counter.pz.push(t);fly(t,h.x,h.y,1.1,9.8,8,.6);train('counter',1);return}
     if(h.s&&counter.s<8){h.s--;counter.s++;fly('s',h.x,h.y,1,11,8,.6);return}if(h.ex&&h.ex.length){const k=h.ex.pop();counter.ex.push(k);fly(k,h.x,h.y,1.1,11.5,8,.6);return}h.state='idle'}
@@ -2376,6 +2385,7 @@ function updateServer(dt,h){
   const spareC=h.pz.filter(t=>t==='c').length-needP.filter(t=>t==='c').length;
   const sp=lack.find(t=>t!=='c'&&crates.some(k=>k.t===t&&has(k.id)&&k.stock>0));
   if(sp&&h.pz.includes('c')&&spareC>=0){const k=crates.find(k=>k.t===sp&&has(k.id));h.state='crate';h.obj=k;npcTo(h,k.px,k.py);return}
+  if(TOP_FIRST&&sp&&!h.pz.includes('c')&&h.pz.length<cap){const k=crates.find(k=>k.t===sp&&has(k.id));if(k&&!k.prep){h.state='prep';h.obj=k;npcTo(h,k.px,k.py);return}}
   if(lack.length&&h.pz.length<cap){const o=ovens.filter(o=>has(o.id)&&o.stock>0).sort((a,b)=>b.stock-a.stock)[0];if(o){h.state='oven';h.obj=o;npcTo(h,o.px,o.py+.1);return}}
   if(needS>h.s&&has('soda')&&sodaM.stock>0){h.state='soda';npcTo(h,sodaM.px,sodaM.py+.1);return}
   if(tgt&&!needP.length){const xn=remaining(remaining(tgt.want.x||[],tgt.got.x||[]),counter.ex.concat(h.ex||[]));const it=xn.find(k=>{const mk=EXM[k][5];return mk&&mlv(mk)&&mStock[mk]>0&&MITEM(mk)===k});if(it&&(h.ex||[]).length<2){const mk=EXM[it][5],p=layPos(mk);h.state='mach';h.obj=mk;npcTo(h,p[0]+.4,p[1]+1.1);return}}
@@ -2442,7 +2452,7 @@ function confirmReset(step){
 }
 function resetAll(){const m=S.mute;S=clone(DEF);S.mute=m;resetRuntime();buildSolids();hudCache=''}
 function resetRuntime(){
-  piles=[];customers=[];queue=[];cars=[];flys=[];coins=[];hudCoins=[];floats=[];parts=[];mkTables();helpers=[];counter.pz=[];counter.s=0;counter.ex=[];pl.ex=[];for(const k in barStock){barStock[k]=0;barT[k]=0}MK.forEach(k=>{mStock[k]=0;mT[k]=0});crates.forEach(k=>{k.stock=CRATE_MAX;k.tm=0});rush.on=rush.warned=false;bus=null;hintT=0;
+  piles=[];customers=[];queue=[];cars=[];flys=[];coins=[];hudCoins=[];floats=[];parts=[];mkTables();helpers=[];counter.pz=[];counter.s=0;counter.ex=[];pl.ex=[];for(const k in barStock){barStock[k]=0;barT[k]=0}MK.forEach(k=>{mStock[k]=0;mT[k]=0});crates.forEach(k=>{k.stock=CRATE_MAX;k.tm=0;k.prep=0});rush.on=rush.warned=false;bus=null;hintT=0;
   ovens.forEach(o=>{o.stock=0;o.t=0});sodaM.stock=0;Object.assign(pl,{x:7.5,y:14.3,pz:[],s:0,path:[],goal:null});pet.x=6.8;pet.y=14.6;camX=pl.x;camY=pl.y;
   lastSlots=slotsNow();syncHelpers();if(S.pend>0){pile('counter',12.95,9.35).amt=Math.round(S.pend);if(!has('counter'))piles[0].x=8.5,piles[0].y=14.4;S.pend=0}
 }
@@ -2629,7 +2639,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, '+(curProf().n||'chef')+'! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={get brk(){return brk},set brkT(v){brkT=v},get rush(){return rush},fixTap,layPos,exList,get mStock(){return mStock},get plr(){return pl},nextC,get tables(){return tables},get queue(){return queue},openZhCard,openWords,zhParse,zhDailyWord,zhQuiz,get zhStep(){return zhStep},yrTick,get yrT(){return yrT},set yrT(v){yrT=v},openHire,get hireList(){return hireList},hSpd,hWage,get helpers(){return helpers},openShop,labBuy,rsOn,ovtNow,get FRIDGE(){return FRIDGE},COST,spawnCustomer,tapCustomer,showThought,thinkOf,get thLog(){return thLog},openBdg,BADGES,bdgTick,get bdgT(){return bdgT},set bdgT(v){bdgT=v},openSound,get musStep(){return musStep},openMailer,mailTick,frSell,frDo,frBonus,openMap,townCan,barStock,counter,EXM,counter,EXM,adStart,adEnd:()=>{if(S.ad)S.ad.left=0},openWho,switchTo,get PROF(){return PROF},SAVE_KEY,photoOn,photoOff,takePhoto,get photo(){return photo},openPet,pet,petTick,openPack,openStk,givePack,STK,recSpawn:i=>{spawnCustomer(false);const c=customers[customers.length-1];Object.assign(c,{reg:null,usual:false,zh:false,insp:false,rec:i,want:{pz:[S.rec[i].b],s:0}});return c},gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,cookNeeds,upgItems,tapUpg,MITEM,wbCalc,todF,tod,nightAmt,forceMath:k=>{mathKind=k;setMath(true)},tillAsk,set tillQ(v){tillQ=v},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={get brk(){return brk},set brkT(v){brkT=v},get rush(){return rush},fixTap,layPos,exList,get mStock(){return mStock},get plr(){return pl},nextC,get tables(){return tables},get queue(){return queue},openZhCard,openWords,zhParse,zhDailyWord,zhQuiz,get zhStep(){return zhStep},yrTick,get yrT(){return yrT},set yrT(v){yrT=v},openHire,get hireList(){return hireList},hSpd,hWage,get helpers(){return helpers},openShop,labBuy,rsOn,ovtNow,get FRIDGE(){return FRIDGE},COST,spawnCustomer,tapCustomer,showThought,thinkOf,get thLog(){return thLog},openBdg,BADGES,bdgTick,get bdgT(){return bdgT},set bdgT(v){bdgT=v},openSound,get musStep(){return musStep},openMailer,mailTick,frSell,frDo,frBonus,openMap,townCan,barStock,counter,EXM,counter,EXM,adStart,adEnd:()=>{if(S.ad)S.ad.left=0},openWho,switchTo,get PROF(){return PROF},SAVE_KEY,photoOn,photoOff,takePhoto,get photo(){return photo},openPet,pet,petTick,openPack,openStk,givePack,STK,recSpawn:i=>{spawnCustomer(false);const c=customers[customers.length-1];Object.assign(c,{reg:null,usual:false,zh:false,insp:false,rec:i,want:{pz:[S.rec[i].b],s:0}});return c},gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,ovenPick,plNeed,crates,cookNeeds,upgItems,tapUpg,MITEM,wbCalc,todF,tod,nightAmt,forceMath:k=>{mathKind=k;setMath(true)},tillAsk,set tillQ(v){tillQ=v},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
