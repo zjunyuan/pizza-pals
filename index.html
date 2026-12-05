@@ -64,7 +64,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 #designBar{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:#fff;border-radius:22px;padding:8px 8px 8px 18px;font-size:clamp(16px,4vw,22px);box-shadow:0 6px 0 rgba(0,0,0,.18);border:4px solid var(--cheese);z-index:6;white-space:nowrap}
 #designBar button{background:var(--green);color:#fff;font-weight:700;font-size:20px;border-radius:16px;padding:10px 18px;min-height:48px;box-shadow:0 4px 0 #23803a}
 .ghost{background:none;color:#6b5a45;font-weight:700;font-size:16px;text-decoration:underline;margin:6px auto 0;display:block;min-height:44px}
-.tabs{display:flex;gap:6px;margin:6px 0 10px}.tab{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12);padding:4px}.tab.on{background:var(--cheese)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.tabs .tab{flex:1 0 calc(25% - 6px)}.tab{flex:1;min-height:46px;border-radius:14px;background:#fff;font-weight:700;font-size:15px;box-shadow:0 3px 0 rgba(0,0,0,.12);padding:4px}.tab.on{background:var(--cheese)}
 .up.pr{grid-template-columns:54px minmax(0,1fr)}.pseg{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:6px 0 4px}.up .pseg button{min-width:0;width:100%;min-height:44px;border-radius:12px;background:#f3ead8;font-weight:700;font-size:15px;padding:0 2px;box-shadow:0 3px 0 rgba(0,0,0,.12);color:var(--ink)}.up .pseg button.on{background:var(--cheese);box-shadow:0 3px 0 #d9a520,inset 0 0 0 3px #e0a020}.pv{color:var(--green);float:right}.pn{font-size:14px;color:#6b5a45;font-weight:600}
 .up input[type=range]{width:100%;height:36px;accent-color:#e8453c;margin:4px 0 0}
 .crowd{font-weight:700;font-size:18px;margin:6px 0}
@@ -176,14 +176,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.1'; // bump on every republish
+const GAME_VERSION='3.2'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -213,7 +213,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -569,6 +569,7 @@ function spawnCustomer(isRush){
   c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
   if(c.kind==='granny'){c.hair='#dedede';c.long=false;c.shirt=pick(['#c3a0f0','#9fd8cf','#7fb3e0'])}
   if(c.kind==='critic'){c.shirt='#2b2118';c.long=false;c.hair='#4a3020'}
+  maybeRegular(c);c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
   customers.push(c);queue.push(c);
 }
 function spawnCar(){const soda=has('soda');cars.push({x:-4,y:16.35,col:pick(CARC),state:'line',want:{pz:[randType(),randType(),randType()],s:soda?2:0},got:{pz:[],s:0},t:0,heart:0,honk:false})}
@@ -582,6 +583,7 @@ function served(c){
   if(c.kind==='kid'&&c.qT<c.pat){tip+=10;stat('kidTip');floatText(c.x,c.y,2.6,'Speedy tip! ⚡','#ffc93c')}
   if(c.kind==='granny'){tip+=3;floatText(c.x,c.y,2.6,'Thank you, dear!','#fff')}
   if(c.kind==='critic'){tip+=10;criticReview(c)}
+  if(c.reg)tip+=regServed(c);
   if(EV){const z=evTip();tip+=z;if(Math.random()<.35)floatText(c.x,c.y,2.9,EV.hi.split('!')[0]+'!','#fff')}
   if(c.zh){logInc('zc');const z=zhTip();tip+=z;S.zhOK=(S.zhOK||0)+1;floatText(c.x,c.y,3.1,'谢谢! xièxie +$'+z,'#ffe28a');zhSay('谢谢')}
   S.waits.push(Math.round(c.qT));if(S.waits.length>10)S.waits.shift();
@@ -850,6 +852,32 @@ function drawEventDeco(){if(!EV)return;const e=EV,cs=e.cols;
   // a few festive things on the lawn
   const sz=Math.round(26*SC);ctx.font=sz+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='alphabetic';
   [[18.4,4.2,0],[18.4,8.2,1],[18.4,11.6,2],[0.9,12.9,0]].forEach(([x,y,k],i)=>{const q=P(x,y,0);ctx.fillText(e.em[k],q[0],q[1]-Math.abs(Math.sin(T*1.5+i))*3*SC)})}
+/* ---------- customer stories: regulars ---------- */
+const REGS=[
+ {id:'tan',name:'Uncle Tan',skin:'#e9b48a',hair:'#dedede',shirt:'#5bc0eb',long:false,fav:{pz:['p'],s:1},say:'Pepperoni and a cold soda, like always!',story:['I fix bicycles down the road.','My grandson says your pizza is the best!','I told all my friends about you. You\'re famous now!']},
+ {id:'mei',name:'Aunty Mei',skin:'#ffd9b8',hair:'#1d1d1d',shirt:'#f78fb3',long:true,fav:{pz:['v'],s:0},say:'Veggie pizza please, lots of greens!',story:['I grow vegetables on my balcony.','My tomatoes won a prize this week!','Here\'s a secret: you make it better than me.']},
+ {id:'kumar',name:'Mr. Kumar',skin:'#8d5a3b',hair:'#1d1d1d',shirt:'#fde74c',long:false,fav:{pz:['c','c'],s:0},say:'Two cheese pizzas, one for me and one for my wife!',story:['I teach maths at the school.','Quick: what is 7 × 8? (It\'s 56!)','My students all want to be pizza chefs now.']},
+ {id:'sofia',name:'Sofia',skin:'#f6c99f',hair:'#c9842f',shirt:'#9bc53d',long:true,fav:{pz:['p','v'],s:0},say:'One pepperoni AND one veggie. I can\'t choose!',story:['I\'m visiting from Italy!','In Italy we eat pizza with a knife and fork.','I\'m staying longer, just for your pizza!']},
+ {id:'ahboy',name:'Ah Boy',skin:'#e9b48a',hair:'#3b2416',shirt:'#ff9f43',long:false,kid:1,fav:{pz:['c'],s:1},say:'Cheese pizza and soda! I\'m SO hungry!',story:['I just finished my spelling test!','I got full marks! Pizza time!','When I grow up I want a shop like yours.']},
+ {id:'lim',name:'Grandma Lim',skin:'#ffd9b8',hair:'#dedede',shirt:'#c3a0f0',long:true,granny:1,fav:{pz:['v'],s:1},say:'Veggie, dear, and a little soda.',story:['I used to sell kaya toast for 40 years.','My knees are slow, but I always come here.','You remind me of me when I was young.']},
+ {id:'raj',name:'Coach Raj',skin:'#c98d5f',hair:'#1d1d1d',shirt:'#e8453c',long:false,fav:{pz:['p','p'],s:1},say:'Two pepperoni and a soda for the team!',story:['I coach the school football team.','We won our match! Celebration pizza!','The whole team says thank you, chef!']},
+ {id:'lily',name:'Lily',skin:'#f6c99f',hair:'#f2d16b',shirt:'#4ecdc4',long:true,fav:{pz:['c'],s:0},say:'Just a plain cheese pizza, thank you!',story:['I\'m learning to draw. I drew your shop!','My drawing is on the school wall now.','Next I\'ll draw you, chef!']}];
+const regById=id=>REGS.find(r=>r.id===id);
+const favTxt=f=>{const n={c:'cheese',p:'pepperoni',v:'veggie'},cnt={};f.pz.forEach(t=>cnt[t]=(cnt[t]||0)+1);return Object.entries(cnt).map(([t,k])=>(k>1?k+' ':'')+n[t]).join(' + ')+' pizza'+(f.pz.length>1?'s':'')+(f.s?' + soda':'')};
+const favOK=r=>r.fav.pz.every(t=>t==='c'||has(t==='p'?'pep':'veg'))&&(!r.fav.s||has('soda'));
+function maybeRegular(c){if(S.lvl<2||Math.random()>.18)return;const here=customers.map(x=>x.reg),pool=REGS.filter(r=>favOK(r)&&!here.includes(r.id));if(!pool.length)return;const r=pick(pool);
+  Object.assign(c,{reg:r.id,skin:r.skin,hair:r.hair,shirt:r.shirt,long:r.long,zh:false,kind:r.kid?'kid':r.granny?'granny':'',want:{pz:r.fav.pz.slice(),s:r.fav.s}});const st=S.reg[r.id];c.usual=!!(st&&st.k)}
+function regServed(c){const r=regById(c.reg),st=S.reg[r.id]||(S.reg[r.id]={v:0,k:0});st.v++;let tip=0;
+  if(!st.k){st.k=1;toast('📒 New regular: '+r.name+'!');floatText(c.x,c.y,3.1,'💬 '+r.say,'#fff');hint('📒 '+r.name+' will come back!','Remember: '+favTxt(r.fav)+'. Check Shop → 👥 Regulars',8)}
+  else if(c.usual&&c.qT<14){tip=Math.round(15*TH().pay);floatText(c.x,c.y,3.1,'❤️ You remembered! +$'+tip,'#ffe28a');sfx('level')}
+  else floatText(c.x,c.y,3.1,'Thanks, chef!','#fff');
+  const si=[3,6,10].indexOf(st.v);if(si>=0)setTimeout(()=>hint('💬 '+r.name,r.story[si],7),1200);return tip}
+function regBubble(x,y,c){const s=SC*1.2,w=96*s,h=30*s;rrect(x-w/2,y-h,w,h,12*s);ctx.fillStyle='#fff4c2';ctx.fill();ctx.strokeStyle='#e0a020';ctx.lineWidth=2;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x-6*s,y);ctx.lineTo(x,y+8*s);ctx.lineTo(x+6*s,y);ctx.fillStyle='#fff4c2';ctx.fill();txt('⭐ The usual!',x,y-h/2,Math.round(12*s),'#2b2118')}
+function regTab(){const known=REGS.filter(r=>S.reg[r.id]&&S.reg[r.id].k);
+  return'<p>Regulars come back again and again. When they say <b>"⭐ The usual!"</b>, remember their favourite and serve it fast for a <b>big tip</b>!</p>'+
+   (known.length?known.map(r=>{const st=S.reg[r.id],hearts=Math.min(5,1+Math.floor(st.v/2));return'<div class="up pan"><div class="ic">'+(r.kid?'🧒':r.granny?'👵':'🙂')+'</div><div><b>'+r.name+' <span class="pv">'+'❤️'.repeat(hearts)+'</span></b><div>Loves: <b>'+favTxt(r.fav)+'</b></div><div class="small" style="margin-top:2px">Visits: '+st.v+(st.v>=3?' · "'+r.story[st.v>=10?2:st.v>=6?1:0]+'"':'')+'</div></div></div>'}).join('')
+   :'<p class="small">No regulars yet. Keep serving customers. Some of them will come back!</p>')+'<p class="small">'+known.length+' of '+REGS.length+' regulars met.</p>'}
 /* ---------- weather and demand ---------- */
 const WX={sun:['☀️','Sunny','A nice day. A few more people walk in.',{walk:.9,car:1,soda:1}],
   hot:['🥵','Hot','Very hot! Lots of people want a cold soda.',{walk:.95,car:1,soda:1.9}],
@@ -1114,7 +1142,7 @@ function render(){
     const cap=capNow(),np=pl.pz.length;if(np>=cap||pl.s>=cap&&np===0){txt('FULL!',q[0],q[1]-(np*4.6+60)*SC*1.1-10*SC,Math.round(15*SC),'#ffc93c','#7a3b00')}});
   L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(design)drawDesign(1);if(S.town==='snow'||evNow().getMonth()===11||S.wx.now==='snow')drawSnowfall();if(S.wx.now==='rain')drawRain();
   // overlays
-  customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});bubble(q[0],q[1],it,c.zh)}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
+  customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});if(c.usual&&c.qT<14&&!it.some(i=>i.done))regBubble(q[0],q[1],c);else bubble(q[0],q[1],it,c.zh);if(c.reg)txt(regById(c.reg).name,q[0],q[1]-(c.usual&&c.qT<14?44:38)*SC*1.2,Math.round(10*SC),'#fff','#2b2118')}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
     if(c.state==='queue'&&c.kind==='kid'&&c.qT<c.pat){const q=P(c.x,c.y,1.45);ctx.beginPath();ctx.arc(q[0]-16*SC,q[1],7*SC,-Math.PI/2,-Math.PI/2+(1-c.qT/c.pat)*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke();txt('⚡',q[0]-16*SC,q[1],Math.round(9*SC),'#ffc93c')}
     if(c.state==='queue'&&c.kind==='critic'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('📝',q[0]-16*SC,q[1])}
     if(c.heart>0){const q=P(c.x,c.y,2.0+(1.6-c.heart)*.5);ctx.globalAlpha=Math.min(1,c.heart);heart(q[0]-8*SC,q[1],SC*1.2);heart(q[0]+9*SC,q[1]-8*SC,SC*.9,'#ff8fb8');ctx.globalAlpha=1}
@@ -1499,7 +1527,7 @@ function openUpgrades(){openShop('up')}
 function openShop(tab){
   if(!has('counter')){sfx('nope');toast('Build the Counter first!');return}
   shopTab=tab||shopTab;
-  const tabs=[['up','⬆️ Upgrades'],['price','🏷️ Prices'],['stock','🥫 Stock'],['book','📒 Day book'],['staff','🧑‍🍳 Helpers'],['design','🛠️ Design']];
+  const tabs=[['up','⬆️ Upgrades'],['price','🏷️ Prices'],['stock','🥫 Stock'],['book','📒 Day book'],['staff','🧑‍🍳 Helpers'],['reg','👥 Regulars'],['design','🛠️ Design']];
   let body='';
   if(shopTab==='up'){
     if(!has('booth'))body='<p>Build the <b>Upgrade Booth</b> to buy upgrades!</p>';
@@ -1511,6 +1539,7 @@ function openShop(tab){
     const items=[['c','🧀','Cheese pizza']].concat(has('pep')?[['p','🍕','Pepperoni pizza']]:[],has('veg')?[['v','🥦','Veggie pizza']]:[],has('soda')?[['s','🥤','Soda']]:[]);
     body='<p>Cheap prices bring <b>more customers</b>. High prices bring <b>fewer customers</b>, but each one pays more. Find the best mix!</p><div class="econ" id="econ"></div>'+items.map(([k,ic,n])=>
       '<div class="up pr"><div class="ic">'+ic+'</div><div><b>'+n+' <span class="pv" id="pv'+k+'">$'+priceOf(k)+'</span></b><div class="pseg" role="radiogroup" aria-label="'+n+' price">'+[-2,-1,0,1,2].map(v=>'<button data-p="'+k+'" data-v="'+v+'" class="'+(S.prices[k]===v?'on':'')+'" aria-label="'+PRICE_NAMES[v+2]+'">$'+priceAt(k,v)+'</button>').join('')+'</div><div class="pn" id="pn'+k+'">'+priceLbl(S.prices[k])+'</div></div></div>').join('');
+  }else if(shopTab==='reg'){body=regTab();
   }else if(shopTab==='stock'){body=stockTab();
   }else if(shopTab==='book'){body=bookTab();
   }else if(shopTab==='design'){
@@ -1729,7 +1758,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
