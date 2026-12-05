@@ -184,7 +184,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='6.3'; // bump on every republish
+const GAME_VERSION='6.4'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -246,7 +246,7 @@ function migrate(d){
   o.cash=num(d.cash,DEF.cash);o.xp=num(d.xp,0);o.lvl=Math.floor(num(d.lvl,1,1,999));
   o.n=Math.floor(num(d.n,0,0,CHAIN.length));o.paid=num(d.paid,0);
   o.up={cap:Math.floor(num(d.up&&d.up.cap,0,0,4)),spd:Math.floor(num(d.up&&d.up.spd,0,0,4)),turbo:Math.floor(num(d.up&&d.up.turbo,0,0,4))};
-  o.look={hat:Math.floor(num(d.look&&d.look.hat,1,0,7)),shirt:Math.floor(num(d.look&&d.look.shirt,0,0,4)),pet:Math.floor(num(d.look&&d.look.pet,0,0,1))};
+  {const L=d.look||{};o.look={hat:Math.floor(num(L.hat,1,0,7)),shirt:Math.floor(num(L.shirt,0,0,7)),pet:Math.floor(num(L.pet,0,0,1)),sk:Math.floor(num(L.sk,1,0,5)),hs:Math.floor(num(L.hs,0,0,4)),hc:Math.floor(num(L.hc,0,0,5)),gl:L.gl?1:0,mu:L.mu?1:0,pa:Math.floor(num(L.pa,0,0,4))}}
   o.mute=!!d.mute;o.tut=Math.floor(num(d.tut,0,0,99));o.last=num(d.last,0,0,1e15);o.pend=num(d.pend,0);o.mt=num(d.mt,o.last,0,1e15);
   if(o.look.hat>=4&&!o.owned.includes(o.look.hat))o.look.hat=1;
   o.v=SAVE_V;return o;
@@ -283,7 +283,10 @@ const IDX={};CHAIN.forEach((c,i)=>IDX[c.id]=i);
 const has=id=>id==='patio1'||id==='patio2'?!!S.patio:S.n>IDX[id];
 const nextC=()=>{const c=CHAIN[S.n];return c&&(!c.lvl||S.lvl>=c.lvl)?c:null};const R2={x0:17.3,x1:21.5,y0:2,y1:10.2,g0:7.5,g1:9.3};
 const HATS=['Red Cap','Chef Hat','Gold Crown','Party Hat','Bunny Ears','Pizza Hat','Wizard Hat','Lantern Hat'];
-const SHIRTS=['#e8453c','#3d8fd6','#ffc93c','#9b5de5','#ff8fb8'];
+const SHIRTS=['#e8453c','#3d8fd6','#ffc93c','#9b5de5','#ff8fb8','#3fae5a','#ff8a3d','#2b2118'];
+// chef avatar (Me > Dress Up)
+const PSKIN=['#ffe0c4','#f6c99f','#e9b48a','#c98f5f','#9a6440','#6e4529'],PHAIRC=['#3b2416','#1d1d1d','#c9842f','#f2d16b','#c0392b','#9b5de5'],PANTS=['#34495e','#3d5a80','#2b2118','#7a5c3e','#5c6770'],PHAIRS=['None','Short','Long','Bun','Curly'];
+const plLook=o=>{const L=S.look;return Object.assign({shirt:SHIRTS[L.shirt]||SHIRTS[0],skin:PSKIN[L.sk]||PSKIN[1],hair:L.hs?PHAIRC[L.hc]:null,long:L.hs===2,bun:L.hs===3,curly:L.hs===4,glasses:!!L.gl,mous:!!L.mu,pants:PANTS[L.pa]},o)};
 const CAP=[4,6,8,10,12],SPD=[3.4,4.0,4.6,5.2,5.8],OVT=[2.6,2.1,1.7,1.4,1.1],OVMAX=[5,6,7,8,10],UPCOST=[60,120,200,320];
 const SLOT=i=>i<4?{x:10,y:9.15+i*.95}:i===4?{x:10,y:13.0}:{x:10-(i-5)*.95,y:14.0};
 const WINDOW={x:15.5,y:12.2},DROP={x:10.5,y:7.0},MIRROR={x:16.1,y:10.5};
@@ -469,11 +472,13 @@ function person(x,y,o){
   ell(0,-44*s,11.5*s,11.5*s,o.skin);
   if(o.hair){ctx.beginPath();ctx.arc(0,-45*s,12*s,Math.PI*1.02,Math.PI*1.98);ctx.fillStyle=o.hair;ctx.fill();if(o.long){rrect(-12.5*s,-46*s,5*s,14*s,2.5*s);ctx.fill();rrect(7.5*s,-46*s,5*s,14*s,2.5*s);ctx.fill()}}
   if(o.bun)ell(0,-58*s,6*s,5*s,o.hair);
+  if(o.curly&&o.hair)[-9,-4.5,0,4.5,9].forEach((cx,i)=>ell(cx*s,(-52-(i%2)*2.5)*s,4.2*s,4.2*s,o.hair));
   const ex=f*1.5*s;ell(-4*s+ex,-44*s,1.8*s,2.3*s,'#2b2118');ell(4*s+ex,-44*s,1.8*s,2.3*s,'#2b2118');
   if(o.glasses){ctx.strokeStyle='#6b4a2b';ctx.lineWidth=1.4*s;ctx.beginPath();ctx.arc(-4*s+ex,-44*s,3.4*s,0,7);ctx.moveTo(7.4*s+ex,-44*s);ctx.arc(4*s+ex,-44*s,3.4*s,0,7);ctx.moveTo(-.6*s+ex,-44*s);ctx.lineTo(.6*s+ex,-44*s);ctx.stroke()}
   if(o.beret){ell(-2*s,-53*s,13*s,5*s,'#2b2118');ell(-2*s,-58*s,2*s,2*s,'#2b2118');ctx.fillStyle='#4a3020';rrect(-5*s+ex,-41.5*s,10*s,2.4*s,1.2*s);ctx.fill()}
   ell(-7*s+ex,-39.5*s,2.4*s,1.5*s,'rgba(255,110,110,.45)');ell(7*s+ex,-39.5*s,2.4*s,1.5*s,'rgba(255,110,110,.45)');
   ctx.strokeStyle='#2b2118';ctx.lineWidth=1.6*s;ctx.lineCap='round';ctx.beginPath();ctx.arc(ex,-40*s,3.2*s,.2,Math.PI-.2);ctx.stroke();
+  if(o.mous){ctx.fillStyle=o.hair||'#3b2416';ctx.beginPath();ctx.ellipse(ex-2.6*s,-40.6*s,3*s,1.5*s,.25,0,6.29);ctx.ellipse(ex+2.6*s,-40.6*s,3*s,1.5*s,-.25,0,6.29);ctx.fill()}
   if(o.hat!=null){ctx.save();ctx.scale(f,1);hat(o.hat,s,o.hatCol);ctx.restore()}
   if((o.s2||0)>0){cupStack(-f*15*s,-15*s,Math.min(o.s2,8),s*.95)}
   if(carry){pizzaStack(f*3*s,-25*s,o.pz.slice(-14),s*1.05);ell(-10*s+f*3*s,-25*s,3*s,3*s,o.skin);ell(14*s+f*3*s,-25*s,3*s,3*s,o.skin)}
@@ -1642,7 +1647,7 @@ function render(){townBg();
   if(has('pet'))add(pet.x+pet.y,()=>{const q=P(pet.x,pet.y,0);petDraw(q[0],q[1],S.look.pet,pet.face,pet.mv?pet.phase:0,SC);if(pet.job&&pet.job.amt)bills(q[0]+14*SC*pet.face,q[1]-12*SC,2,SC*.7);if(S.pt.food<=20&&!pet.mv)txt('z z',q[0]+6*SC,q[1]-34*SC+Math.sin(T*2)*3*SC,Math.round(11*SC),'#fff','#3d8fd6')});
   cars.forEach(c=>add(c.x+c.y,()=>drawCar(c)));
   add(pl.x+pl.y,()=>{const q=P(pl.x,pl.y,0);ctx.save();if(pl.bounce>0){ctx.translate(q[0],q[1]);ctx.scale(1+pl.bounce*.06,1-pl.bounce*.06);ctx.translate(-q[0],-q[1])}
-    person(q[0],q[1],{shirt:SHIRTS[S.look.shirt],skin:'#f6c99f',hat:S.look.hat,apron:true,face:pl.face,phase:pl.phase,moving:pl.mv,pz:pl.pz,s2:pl.s,s:SC*1.1});pl.ex.forEach((k,i)=>exIcon(k,q[0]+(i-(pl.ex.length-1)/2)*16*SC,q[1]-62*SC-pl.pz.length*4.4*SC*1.1,SC));ctx.restore();
+    person(q[0],q[1],plLook({hat:S.look.hat,apron:true,face:pl.face,phase:pl.phase,moving:pl.mv,pz:pl.pz,s2:pl.s,s:SC*1.1}));pl.ex.forEach((k,i)=>exIcon(k,q[0]+(i-(pl.ex.length-1)/2)*16*SC,q[1]-62*SC-pl.pz.length*4.4*SC*1.1,SC));ctx.restore();
     const cap=capNow(),np=pl.pz.length;if(np>=cap||pl.s>=cap&&np===0){txt('FULL!',q[0],q[1]-(np*4.6+60)*SC*1.1-10*SC,Math.round(15*SC),'#ffc93c','#7a3b00')}});
   L.sort((a,b)=>a.d-b.d);L.forEach(o=>o.f());if(!design)drawNight();if(design)drawDesign(1);if(S.town==='snow'||evNow().getMonth()===11||S.wx.now==='snow')drawSnowfall();if(S.wx.now==='rain')drawRain();
   // overlays
@@ -2331,20 +2336,29 @@ function machBuy(k){if(k==='oven'){const l=mlv('oven');if(l>=2)return;const c=Ma
   sfx('unlock');confetti(pl.x,pl.y,30);addXP(5);toast(MACH[k][0]+' '+MACH[k][1]+(l?' upgraded!':'!'));save();openShop('mach')}
 function openChef(){
   const petRow=has('pet')?'<div class="lbl">Pet</div><div class="row">'+['Puppy','Kitty'].map((n,i)=>'<button class="opt'+(S.look.pet===i?' on':'')+'" data-pet="'+i+'"><canvas width="144" height="160"></canvas>'+n+'</button>').join('')+'</div><button class="big" id="bPetCare" style="background:#f29a3b">🐾 Pet care: '+petName()+(S.pt.food<=20?' is hungry!':'')+'</button>':'';
-  const html='<h2>Dress Up</h2><div class="lbl">Hat</div><div class="row">'+HATS.map((n,i)=>{const lk=i>=4&&!S.owned.includes(i);return'<button class="opt'+(S.look.hat===i?' on':'')+(lk?' lk':'')+'" data-hat="'+i+'" '+(lk?'disabled':'')+'><canvas width="144" height="160"></canvas>'+(lk?'🔒 Daily prize':n)+'</button>'}).join('')+
+  const L=S.look,sw=(k,arr)=>arr.map((c,i)=>'<button class="sw'+(L[k]===i?' on':'')+'" data-lk="'+k+'" data-v="'+i+'" style="background:'+c+'" aria-label="'+k+' '+(i+1)+'"></button>').join('');
+  const html='<h2>Dress Up</h2><div style="text-align:center;position:sticky;top:-14px;z-index:2;background:#fff7ec;margin:0 -40px;padding:0 40px"><canvas id="meBig" width="220" height="230" style="width:150px;height:157px"></canvas></div>'+
+    '<div class="lbl">Skin</div><div class="row">'+sw('sk',PSKIN)+'</div>'+
+    '<div class="lbl">Hair</div><div class="seg">'+PHAIRS.map((n,i)=>'<button data-lk="hs" data-v="'+i+'" class="'+(L.hs===i?'on':'')+'">'+n+'</button>').join('')+'</div>'+
+    (L.hs?'<div class="row">'+sw('hc',PHAIRC)+'</div>':'')+
+    '<div class="lbl">Face</div><div class="seg"><button data-lk="gl" data-v="'+(L.gl?0:1)+'" class="'+(L.gl?'on':'')+'">👓 Glasses</button><button data-lk="mu" data-v="'+(L.mu?0:1)+'" class="'+(L.mu?'on':'')+'">🥸 Moustache</button></div>'+
+    '<div class="lbl">Trousers</div><div class="row">'+sw('pa',PANTS)+'</div>'+
+    '<div class="lbl">Hat</div><div class="row">'+HATS.map((n,i)=>{const lk=i>=4&&!S.owned.includes(i);return'<button class="opt'+(S.look.hat===i?' on':'')+(lk?' lk':'')+'" data-hat="'+i+'" '+(lk?'disabled':'')+'><canvas width="144" height="160"></canvas>'+(lk?'🔒 Daily prize':n)+'</button>'}).join('')+
     '</div><div class="lbl">Shirt</div><div class="row">'+SHIRTS.map((c,i)=>'<button class="sw'+(S.look.shirt===i?' on':'')+'" data-shirt="'+i+'" style="background:'+c+'" aria-label="Shirt color '+(i+1)+'"></button>').join('')+'</div>'+petRow+
     '<button class="big" id="bBdg" style="background:#e0a100">🏅 Badges · '+(S.bdg||[]).length+' of '+BADGES.length+'</button><button class="big" id="bStk" style="background:#9b5de5">📒 Sticker book'+(S.stk.packs?' · '+S.stk.packs+' new pack'+(S.stk.packs>1?'s':'')+'!':'')+'</button><button class="big" id="mClose">Done ✓</button>';
   openModal(html,()=>{
     $('mClose').onclick=closeModal;$('bBdg').onclick=()=>{sfx('tap');openBdg()};$('bStk').onclick=()=>{sfx('tap');S.stk.packs?openPack():openStk()};if($('bPetCare'))$('bPetCare').onclick=()=>{sfx('woof');openPet()};
-    $('mcard').querySelectorAll('[data-hat]').forEach(b=>{drawPreview(b.querySelector('canvas'),+b.dataset.hat,null);b.onclick=()=>{S.look.hat=+b.dataset.hat;sfx('tap');openChef()}});
-    $('mcard').querySelectorAll('[data-shirt]').forEach(b=>b.onclick=()=>{S.look.shirt=+b.dataset.shirt;sfx('tap');openChef()});
+    $('mcard').querySelectorAll('[data-hat]').forEach(b=>{drawPreview(b.querySelector('canvas'),+b.dataset.hat,null);b.onclick=()=>{S.look.hat=+b.dataset.hat;sfx('tap');const t=$('mcard').scrollTop;openChef();$('mcard').scrollTop=t}});
+    $('mcard').querySelectorAll('[data-shirt]').forEach(b=>b.onclick=()=>{S.look.shirt=+b.dataset.shirt;sfx('tap');const t=$('mcard').scrollTop;openChef();$('mcard').scrollTop=t});
+    drawPreview($('meBig'),S.look.hat,null);const sc=$('mcard').scrollTop;
+    $('mcard').querySelectorAll('[data-lk]').forEach(b=>b.onclick=()=>{S.look[b.dataset.lk]=+b.dataset.v;sfx('tap');save();const t=$('mcard').scrollTop;openChef();$('mcard').scrollTop=t});
     $('mcard').querySelectorAll('[data-pet]').forEach(b=>{drawPreview(b.querySelector('canvas'),null,+b.dataset.pet);b.onclick=()=>{S.look.pet=+b.dataset.pet;sfx('woof');openChef()}});
   });
 }
 function drawPreview(c,h,petK){const g=c.getContext('2d');
   g.clearRect(0,0,c.width,c.height);
   // reuse the main drawing helpers on the preview canvas
-  swapCtx(g,()=>{if(petK!=null)petDraw(72,130,petK,1,0,3.2);else person(72,150,{shirt:SHIRTS[S.look.shirt],skin:'#f6c99f',hat:h,apron:true,face:1,s:1.65})})}
+  swapCtx(g,()=>{if(petK!=null)petDraw(72,130,petK,1,0,3.2);else person(c.width/2,c.height-10,plLook({hat:h,apron:true,face:1,s:c.width>200?2.6:1.65}))})}
 const swapCtx=(g,fn)=>{const o=ctx;ctx=g;try{fn()}finally{ctx=o}};
 function confirmReset(step){
   if(step===1)openModal('<h2>Start over?</h2><p style="font-size:42px;margin:4px">🍕 ➡ 🗑️</p><p>This takes your shop back to the very start.</p><button class="big gray" id="mNo">No, keep playing</button><button class="big red" id="mYes">Yes, start over</button>',
