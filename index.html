@@ -2,8 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#8bd16a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pizza Pals">
 <title>Pizza Pals</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -15,7 +19,7 @@
    LAYOUT: full-screen canvas, chunky HUD on top, big tip banner at the bottom */
 :root{--red:#e8453c;--cheese:#ffc93c;--ink:#2b2118;--blue:#3d8fd6;--green:#3fae5a;--cream:#fff8ea}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;overflow:hidden;background:#8bd16a;touch-action:none;overscroll-behavior:none;font-family:Fredoka,"Baloo 2",system-ui,sans-serif;color:var(--ink)}
+html,body{margin:0;height:100%;height:100dvh;overflow:hidden;background:#8bd16a;touch-action:none;overscroll-behavior:none;font-family:Fredoka,"Baloo 2",system-ui,sans-serif;color:var(--ink)}
 #cv{position:fixed;left:0;top:0;display:block;touch-action:none}
 button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 .hide{display:none!important}
@@ -156,10 +160,10 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='1.9'; // bump on every republish
+const GAME_VERSION='2.0'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
-let W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
+let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
@@ -950,9 +954,9 @@ function bubble(x,y,items){
 
 function render(){
   // camera
-  const tx=design?designCam[0]:pl.x,ty=design?designCam[1]:pl.y,ck=design?.3:.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;
+  const fw=BIG&&!design?.85:.3,tx=design?designCam[0]:pl.x*(1-fw)+10.1*fw,ty=design?designCam[1]:pl.y*(1-fw)+7.6*fw,ck=design?.3:.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;
   let shx=shakeT>0?rnd(-3,3):0,shy=shakeT>0?rnd(-3,3):0;
-  ox=W/2-(camX-camY)*HW+shx;oy=H*.56-(camX+camY)*HH+shy;
+  ox=W/2-(camX-camY)*HW+shx;oy=(BIG&&!design?(H+120)/2:H*.56)-(camX+camY)*HH+shy;
   ctx.setTransform(DPR,0,0,DPR,0,0);
   drawGround();
   // flat pads
@@ -1411,9 +1415,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(
 addEventListener('pagehide',save);
 
 /* ================= LOOP ================= */
-function resize(){W=innerWidth;H=innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
-  TW=Math.max(46,Math.min(92,Math.min(W,H*1.25)/11));if(design)TW=Math.max(28,Math.min(TW*.8,W/12.5,H/8.2));HW=TW/2;HH=TW/4;ZH=TW*.55;SC=TW/64;measure()}
-addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,200));
+function resize(){const vv=window.visualViewport;W=Math.round(vv&&vv.scale<=1.01?vv.width:innerWidth)||innerWidth;H=Math.round(vv&&vv.scale<=1.01?vv.height:innerHeight)||innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
+  BIG=Math.min(W,H)>=600;TW=BIG?Math.max(46,Math.min(92,W*.97/13.6,(H-130)/7.4)):Math.max(46,Math.min(92,Math.min(W,H*1.25)/11));if(design)TW=Math.max(28,Math.min(TW*.8,W/12.5,H/8.2));HW=TW/2;HH=TW/4;ZH=TW*.55;SC=TW/64;measure()}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,200);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);addEventListener('pageshow',()=>{resize();setTimeout(resize,300)});addEventListener('load',()=>{setTimeout(resize,300);setTimeout(resize,1200)});
 let lastT=performance.now(),rateT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L)}
