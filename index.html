@@ -40,6 +40,9 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 @keyframes bump{50%{transform:scale(1.15)}}
 #quest{background:rgba(43,33,24,.82);color:#fff;border-radius:999px;padding:7px 16px;font-weight:600;font-size:16px;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
 #quest b{color:var(--cheese)}
+.fcode{font-size:clamp(18px,5.4vw,30px);font-weight:700;letter-spacing:1px;white-space:nowrap;background:#fff;border:4px dashed var(--cheese);border-radius:16px;padding:10px;margin:8px 0;user-select:all;-webkit-user-select:all}
+.fin{width:100%;min-height:50px;border-radius:14px;border:3px solid #e6d7bd;padding:10px;font-size:18px;font-family:inherit;text-align:center;background:#fff}.fin.code{min-height:70px;font-size:13px;text-align:left;word-break:break-all;margin-top:8px}
+.big.blue{background:#3d8fd6;box-shadow:0 5px 0 #2f74b3}
 .pig{display:inline-block;width:70px;height:12px;border-radius:8px;background:rgba(255,255,255,.25);overflow:hidden;flex:none}.pig i{display:block;height:100%;background:#ff8fb8;border-radius:8px}
 #mathBtn{position:fixed;left:max(12px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);z-index:5;background:#fff;border:4px solid var(--cheese);border-radius:22px;padding:8px 12px;font-size:30px;display:flex;flex-direction:column;align-items:center;box-shadow:0 5px 0 rgba(0,0,0,.18);animation:wig 1.2s infinite}
 #mathBtn b{font-size:14px}@keyframes wig{0%,100%{transform:translateY(-50%) rotate(0)}50%{transform:translateY(-50%) rotate(-5deg) scale(1.06)}}
@@ -80,6 +83,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 #toast.show{animation:toast 2.2s forwards}
 @keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 .ov{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(30,20,10,.45);padding:16px}
+#modal{z-index:12}
 .card{background:var(--cream);border-radius:28px;padding:22px 20px 20px;width:min(460px,100%);max-height:92vh;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.2);border:5px solid #fff;text-align:center;animation:cardin .25s}
 @keyframes cardin{from{transform:scale(.8);opacity:0}}
 .card h2{margin:0 0 6px;font-size:30px;line-height:1.1}
@@ -136,12 +140,13 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 
 <div id="modal" class="ov hide"><div class="card" id="mcard"></div></div>
 
-<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><div id="pMath"></div><div class="small ver"></div></div></div>
+<div id="pauseOv" class="ov hide"><div class="card"><h2>Paused</h2><p>Your pizza shop is waiting for you!</p><button class="big" id="bResume">▶ Keep playing</button><div id="pMath"></div><div class="seg"><button id="bFam">☁️ Family sync</button><button id="bCode">💾 Save code</button></div><div class="small ver"></div></div></div>
 
 <div id="title" class="ov" style="background:rgba(255,248,234,.55)"><div class="card">
   <canvas id="logo" width="420" height="230"></canvas>
   <p id="titleSub">Bake pizzas, serve hungry friends and grow your very own pizza shop!</p>
   <button class="big" id="bPlay">▶ Play</button>
+  <button class="ghost" id="bFamT">☁️ Family sync</button>
   <div class="small" id="ctlHint"></div>
   <div class="small ver"></div>
 </div></div>
@@ -151,7 +156,7 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='1.7'; // bump on every republish
+const GAME_VERSION='1.8'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -198,11 +203,12 @@ function migrate(d){
   o.n=Math.floor(num(d.n,0,0,CHAIN.length));o.paid=num(d.paid,0);
   o.up={cap:Math.floor(num(d.up&&d.up.cap,0,0,4)),spd:Math.floor(num(d.up&&d.up.spd,0,0,4)),turbo:Math.floor(num(d.up&&d.up.turbo,0,0,4))};
   o.look={hat:Math.floor(num(d.look&&d.look.hat,1,0,6)),shirt:Math.floor(num(d.look&&d.look.shirt,0,0,4)),pet:Math.floor(num(d.look&&d.look.pet,0,0,1))};
-  o.mute=!!d.mute;o.tut=Math.floor(num(d.tut,0,0,99));o.last=num(d.last,0,0,1e15);o.pend=num(d.pend,0);
+  o.mute=!!d.mute;o.tut=Math.floor(num(d.tut,0,0,99));o.last=num(d.last,0,0,1e15);o.pend=num(d.pend,0);o.mt=num(d.mt,o.last,0,1e15);
   if(o.look.hat>=4&&!o.owned.includes(o.look.hat))o.look.hat=1;
   o.v=SAVE_V;return o;
 }
-function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}S=migrate(d);return !!d}
+function load(){let d=null;try{d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}S=migrate(d);lastSnap=snap();return !!d}
+let lastSnap='';const snap=()=>{const {last,pend,mt,...r}=S;return JSON.stringify(r)};
 function save(){S.last=Date.now();S.pend=piles.reduce((a,p)=>a+p.amt,0)+tables.reduce((a,t)=>a+t.cash,0);try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}}
 
 /* ================= WORLD DATA ================= */
@@ -704,7 +710,7 @@ function update(dt){
     else if(c.state==='leave'){if(followPath(c,c.spd+.2,dt))customers.splice(i,1)}
   }
   // ---- helper chef ----
-  updateMath(dt);
+  updateMath(dt);syncTick(dt);
   helpers.forEach(h=>h.role==='cleaner'?updateCleaner(dt,h):h.role==='runner'?updateRunner(dt,h):updateHelper(dt,h));
   if(has('table1')&&!S.designed&&!designHinted&&S.tut>=99){designHinted=1;hint('🛠️ New! Design your shop','Open the Shop and tap Design',8)}
   if(townDone(S.town)&&TOWNS[S.town==='city'?'beach':'snow']&&!S.townsOpen.includes(S.town==='city'?'beach':'snow')&&!mapHinted){mapHinted=1;hint('🗺️ A new town is waiting!','Tap the map button to open a new shop',9)}
@@ -1044,7 +1050,68 @@ function hud(){
 
 /* ================= MODALS ================= */
 function openModal(html,bind){modalOpen=true;joy.id=null;$('mcard').innerHTML=html;$('modal').classList.remove('hide');bind&&bind()}
-function closeModal(){modalOpen=false;$('modal').classList.add('hide');sfx('tap');save()}
+function closeModal(){modalOpen=false;if(started)S.mt=Date.now();$('modal').classList.add('hide');sfx('tap');save()}
+/* ================= FAMILY SYNC (Supabase) + SAVE CODE BACKUP ================= */
+// These two values are public by design: the database only lets someone read or write a save by its exact family code.
+const SYNC_CFG={url:'',key:''},SYNC_URL=(window.__ppSync||SYNC_CFG).url,SYNC_KEY=(window.__ppSync||SYNC_CFG).key;
+const FAM_KEY='pizzapals.family',CODE_RE=/^PZ-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/,ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+let fam='';try{fam=localStorage.getItem(FAM_KEY)||''}catch(e){}
+const sync={busy:false,ok:0,err:'',pushed:0,timer:0};
+function newCode(){const r=new Uint32Array(12);crypto.getRandomValues(r);let s='PZ';for(let i=0;i<12;i++){if(i%4===0)s+='-';s+=ABC[r[i]%ABC.length]}return s}
+function normCode(t){const c=String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^PZ/,'');if(c.length!==12)return'';const s='PZ-'+c.slice(0,4)+'-'+c.slice(4,8)+'-'+c.slice(8);return CODE_RE.test(s)?s:''}
+function setFam(c){fam=c;try{c?localStorage.setItem(FAM_KEY,c):localStorage.removeItem(FAM_KEY)}catch(e){}}
+async function rpc(fn,body,keep){if(!SYNC_URL||!SYNC_KEY)throw new Error('off');
+  const h={'Content-Type':'application/json',apikey:SYNC_KEY};if(SYNC_KEY.startsWith('eyJ'))h.Authorization='Bearer '+SYNC_KEY;
+  const r=await fetch(SYNC_URL.replace(/\/+$/,'')+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body),keepalive:!!keep});
+  if(!r.ok)throw new Error('http '+r.status);return r.json()}
+function applySave(d){S=migrate(d);lastSnap=snap();try{localStorage.setItem(SAVE_KEY,JSON.stringify(S))}catch(e){}resetRuntime();buildSolids();checkLayout();setVol();hudCache=''}
+async function pushNow(keep){if(!fam||sync.busy&&!keep)return;sync.busy=true;
+  try{if(!keep)save();const r=await rpc('pp_put',{p_code:fam,p_data:S,p_t:Math.round(S.mt||0)},keep);sync.pushed=S.mt;sync.ok=Date.now();sync.err='';
+    if(r&&r.t>(S.mt||0)+1000&&!keep){await pullNow()}}
+  catch(e){sync.err=e.message}finally{sync.busy=false}}
+async function pullNow(){if(!fam)return'none';
+  try{const r=await rpc('pp_get',{p_code:fam});sync.ok=Date.now();sync.err='';
+    if(r&&r.data&&r.t>(S.mt||0)+1000){applySave(r.data);S.mt=r.t;sync.pushed=r.t;return'down'}
+    if(!r||!r.data||r.t<(S.mt||0)-1000){sync.busy=false;await pushNow();return'up'}return'same'}
+  catch(e){sync.err=e.message;return'err'}}
+function syncTick(dt){if(!fam||!SYNC_URL)return;sync.timer-=dt;if(sync.timer>0)return;sync.timer=30;if(S.mt!==sync.pushed)pushNow()}
+document.addEventListener('visibilitychange',()=>{if(!fam||!SYNC_URL||!started)return;if(document.hidden){save();pushNow(true)}else pullNow()});
+const syncMsg=()=>!SYNC_URL?'Family sync is not switched on yet.':sync.err?(sync.err==='Failed to fetch'||/fetch/i.test(sync.err)?'Can\'t reach the cloud from here. Your game still saves on this device. Cloud sync works on the website: zjunyuan.github.io/pizza-pals':'The cloud had a hiccup. Your game still saves on this device.'):sync.ok?'✅ Synced '+Math.max(0,Math.round((Date.now()-sync.ok)/60000))+' min ago':'';
+function openFamily(msg){
+  let h='<h2>☁️ Family sync</h2>';
+  if(!SYNC_URL)h+='<p>'+syncMsg()+'</p><p class="small">Use a save code to move your shop for now.</p>';
+  else if(fam)h+='<p>This device is saving to your family code:</p><div class="fcode">'+fam+'</div><p class="small">Type this code on another device to play the same shop there. Keep it in the family!</p><p class="small" id="fStat">'+syncMsg()+'</p><button class="big" id="fNow">🔄 Sync now</button><button class="ghost" id="fStop">Stop syncing on this device</button>';
+  else h+='<p>Play the same shop on every device!</p><button class="big" id="fNew">✨ Make a family code</button><div class="lbl">Already have a code?</div><input id="fIn" class="fin" placeholder="PZ-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20"><button class="big blue" id="fJoin">Use this code</button>';
+  if(msg)h+='<p class="mmsg">'+msg+'</p>';
+  h+='<button class="big gray" id="mClose">Done ✓</button>';
+  openModal(h,()=>{$('mClose').onclick=closeModal;
+    if($('fNow'))$('fNow').onclick=async()=>{$('fNow').disabled=true;$('fNow').textContent='Syncing…';const r=await pullNow();if(r!=='down'&&r!=='err')await pushNow();openFamily(r==='down'?'Loaded the newest shop from the cloud! 🎉':sync.err?syncMsg():'All synced! ✅')};
+    if($('fStop'))$('fStop').onclick=()=>{setFam('');openFamily('This device stopped syncing. Your shop is still here.')};
+    if($('fNew'))$('fNew').onclick=async()=>{$('fNew').disabled=true;$('fNew').textContent='Making…';const c=newCode();setFam(c);await pushNow();if(sync.err){setFam('');openFamily(syncMsg())}else openFamily('Your family code is ready! Write it down. 📝')};
+    if($('fJoin'))$('fJoin').onclick=async()=>{const c=normCode($('fIn').value);if(!c)return openFamily('That doesn\'t look like a family code. It has 12 letters and numbers after PZ.');
+      $('fJoin').disabled=true;$('fJoin').textContent='Looking…';
+      try{const r=await rpc('pp_get',{p_code:c});if(!r||!r.data)return openFamily('No shop found with that code. Check each letter and try again.');
+        openModal('<h2>Load this shop?</h2><p>The family shop is level <b>'+(r.data.lvl||1)+'</b> with <b>$'+Math.floor(r.data.cash||0)+'</b>.</p><p>It will replace the shop on this device.</p><button class="big" id="jYes">Yes, load it</button><button class="big gray" id="jNo">No, go back</button>',()=>{
+          $('jNo').onclick=()=>openFamily();$('jYes').onclick=()=>{setFam(c);applySave(r.data);S.mt=r.t;sync.pushed=r.t;sync.ok=Date.now();sfx('unlock');openFamily('Shop loaded! This device now syncs with your family. 🎉')}})}
+      catch(e){sync.err=e.message;openFamily(syncMsg())}};
+  })}
+// ---- save code (works everywhere, no internet needed) ----
+const b64u={enc:u=>{let s='';for(let i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{t=t.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}};
+async function pipe(u,stream){return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(stream)).arrayBuffer())}
+async function makeSaveCode(){save();const u=new TextEncoder().encode(JSON.stringify(S));
+  if(window.CompressionStream){try{return'PZ1.'+b64u.enc(await pipe(u,new CompressionStream('deflate-raw')))}catch(e){}}return'PZ0.'+b64u.enc(u)}
+async function readSaveCode(t){t=String(t||'').replace(/\s+/g,'');const m=/^PZ([01])\.([A-Za-z0-9_-]+)$/.exec(t);if(!m)throw new Error('bad');
+  let u=b64u.dec(m[2]);if(m[1]==='1')u=await pipe(u,new DecompressionStream('deflate-raw'));const d=JSON.parse(new TextDecoder().decode(u));if(!d||typeof d!=='object')throw new Error('bad');return d}
+function openSaveCode(msg){
+  openModal('<h2>💾 Save code</h2><p class="small">A backup of your whole shop as a code. Copy it somewhere safe, or paste it on another device.</p><button class="big" id="cMake">📋 Copy my save code</button><textarea id="cOut" class="fin code hide" readonly></textarea><div class="lbl">Load a save code</div><textarea id="cIn" class="fin code" placeholder="Paste a save code here" spellcheck="false"></textarea><button class="big blue" id="cLoad">Load this code</button>'+(msg?'<p class="mmsg">'+msg+'</p>':'')+'<button class="big gray" id="mClose">Done ✓</button>',()=>{
+    $('mClose').onclick=closeModal;
+    $('cMake').onclick=async()=>{const c=await makeSaveCode(),o=$('cOut');o.value=c;o.classList.remove('hide');o.select();let ok=false;try{await navigator.clipboard.writeText(c);ok=true}catch(e){}$('cMake').textContent=ok?'✅ Copied! Paste it somewhere safe':'Select the code below and copy it'};
+    $('cLoad').onclick=async()=>{let d;try{d=await readSaveCode($('cIn').value)}catch(e){return openSaveCode('That code didn\'t work. Make sure you pasted all of it.')}
+      openModal('<h2>Load this shop?</h2><p>This shop is level <b>'+(d.lvl||1)+'</b> with <b>$'+Math.floor(d.cash||0)+'</b>.</p><p>It will replace the shop on this device.</p><button class="big" id="jYes">Yes, load it</button><button class="big gray" id="jNo">No, go back</button>',()=>{
+        $('jNo').onclick=()=>openSaveCode();$('jYes').onclick=()=>{applySave(d);save();if(fam&&SYNC_URL){sync.pushed=0}sfx('unlock');openSaveCode('Shop loaded! 🎉')}})};
+  })}
+
 /* ================= LEARNING: change, fractions (optional, grown-ups pick the level) ================= */
 const MATH_LV=[['off','Off'],['easy','Easy'],['med','Medium'],['hard','Hard']];
 let mathT=45,mathOn=false,mathKind='change',mathQ=null;
@@ -1326,6 +1393,7 @@ function togglePause(force){paused=force===true?true:!paused;$('pauseOv').classL
 function toggleMute(){S.mute=!S.mute;setVol();save()}
 $('bReset').onclick=()=>{initAudio();sfx('tap');confirmReset(1)};
 $('bMap').onclick=()=>{initAudio();sfx('tap');openMap()};
+$('bFam').onclick=()=>{togglePause(false);openFamily()};$('bCode').onclick=()=>{togglePause(false);openSaveCode()};
 $('mathBtn').onclick=()=>{initAudio();openMath()};
 $('bChef').onclick=()=>{initAudio();sfx('tap');openChef()};
 $('bDaily').onclick=()=>{initAudio();sfx('tap');openDaily()};
@@ -1345,7 +1413,7 @@ addEventListener('resize',resize);addEventListener('orientationchange',()=>setTi
 let lastT=performance.now(),rateT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
   if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L)}
-  if(started&&!paused&&!modalOpen&&!design){update(dt);rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
+  if(started&&!paused&&!modalOpen&&!design){update(dt);S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
   else T+=dt;
   render();hud();requestAnimationFrame(frame)}
 
@@ -1365,7 +1433,9 @@ function start(){
   if(S.gift){S.gift=0;setTimeout(()=>hint('🍕 New topping crates!','Make pepperoni and veggie pizzas for picky friends',10),400)}
   ensureDaily();calcRating();hudCache='';save();
 }
-$('bPlay').onclick=start;
+$('bPlay').onclick=async()=>{initAudio();if(fam&&SYNC_URL){const b=$('bPlay');b.disabled=true;const t0=b.innerHTML;b.textContent='☁️ Loading your shop…';
+  await Promise.race([pullNow(),new Promise(r=>setTimeout(r,4000))]);b.disabled=false;b.innerHTML=t0}start()};
+$('bFamT').onclick=()=>{initAudio();openFamily()};
 document.querySelectorAll('.ver').forEach(el=>el.textContent='Pizza Pals version '+GAME_VERSION);
 
 // boot
@@ -1375,7 +1445,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 </script>
 </body>
