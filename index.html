@@ -178,14 +178,14 @@ button{font-family:inherit;color:inherit;cursor:pointer;border:0}
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='3.4'; // bump on every republish
+const GAME_VERSION='3.5'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
 
 /* ================= SAVE ================= */
 const SAVE_KEY='pizzapals.save',SAVE_V=7;
-const DEF={v:7,sx:{baker:0,cleaner:0,runner:0},tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
+const DEF={v:7,gw:{best:0,n:0,last:0,due:-1,hist:[]},sx:{baker:0,cleaner:0,runner:0},tot:{},goals:0,reg:{},wx:{now:'sun',next:'cloud'},pan:{dough:30,pep:20,veg:20,soda:20},auto:1,day:{n:1,t:0,earn:0,ing:0,wage:0},days:[],ev:{},log:{},name:'',zh:'p1',zhOK:0,zhMiss:{},zhDay:'',zhStreak:0,st:{lim:0,day:'',used:0,extra:0},math:'easy',mathOK:0,town:'city',towns:{},townsOpen:['city'],layout:{},designed:0,prices:{c:0,p:0,v:0,s:0},staff:['baker',null],daily:{day:'',list:[],bonus:0},owned:[],waits:[],critics:[],perks:{},clock:0,nextRush:0,rushN:0,gift:0,cash:181,xp:0,lvl:1,n:0,paid:0,up:{cap:0,spd:0,turbo:0},look:{hat:1,shirt:0,pet:0},mute:false,tut:0,last:0,pend:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 let S=clone(DEF);
 const num=(v,d,min=0,max=1e9)=>(typeof v==='number'&&isFinite(v))?Math.min(max,Math.max(min,v)):d;
@@ -216,7 +216,7 @@ function migrate(d){
   if(d.layout&&typeof d.layout==='object')for(const k in d.layout){const v=d.layout[k];if(typeof v==='number'&&isFinite(v))o.layout[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))o.layout[k]=v.slice()}
   o.designed=d.designed?1:0;
   // v6 -> v7 adds the maths puzzle level (grown-ups can turn it off)
-  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.sx&&typeof d.sx==='object')for(const k of ['baker','cleaner','runner'])o.sx[k]=Math.floor(num(d.sx[k],0,0,1e6));if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
+  if(['off','easy','med','hard'].includes(d.math))o.math=d.math;o.name=cleanName(d.name);if(d.gw&&typeof d.gw==='object'){o.gw.best=Math.floor(num(d.gw.best,0,0,3));o.gw.n=Math.floor(num(d.gw.n,0,0,1e6));o.gw.last=Math.floor(num(d.gw.last,0,0,1e7));o.gw.due=num(d.gw.due,-1,-1,DAY_LEN);if(Array.isArray(d.gw.hist))o.gw.hist=d.gw.hist.map(w=>Math.floor(num(w,0,0,3))).slice(-5)}if(d.sx&&typeof d.sx==='object')for(const k of ['baker','cleaner','runner'])o.sx[k]=Math.floor(num(d.sx[k],0,0,1e6));if(d.tot&&typeof d.tot==='object')for(const k of TOT_K)if(d.tot[k])o.tot[k]=num(d.tot[k],0,0,1e12);o.goals=Math.floor(num(d.goals,0,0,GOALS.length));if(d.reg&&typeof d.reg==='object')for(const r of REGS)if(d.reg[r.id])o.reg[r.id]={v:Math.floor(num(d.reg[r.id].v,0,0,99999)),k:d.reg[r.id].k?1:0};if(d.wx&&WX[d.wx.now]&&WX[d.wx.next])o.wx={now:d.wx.now,next:d.wx.next};if(d.pan&&typeof d.pan==='object')for(const k of PAN_K)o.pan[k]=Math.floor(num(d.pan[k],o.pan[k],0,999));o.auto=d.auto===0?0:1;if(d.day&&typeof d.day==='object'){o.day={n:Math.floor(num(d.day.n,1,1,1e6)),t:num(d.day.t,0,0,DAY_LEN),earn:num(d.day.earn,0,0,1e9),ing:num(d.day.ing,0,0,1e9),wage:num(d.day.wage,0,0,1e9)}}if(Array.isArray(d.days))o.days=d.days.slice(-7).filter(x=>x&&typeof x==='object').map(x=>({n:Math.floor(num(x.n,1,1,1e6)),earn:num(x.earn,0,0,1e9),ing:num(x.ing,0,0,1e9),wage:num(x.wage,0,0,1e9)}));if(d.ev&&typeof d.ev==='object')for(const k of Object.keys(d.ev).slice(-40))if(/^[a-z]+-\d{4}$/.test(k))o.ev[k]=1;if(d.log&&typeof d.log==='object')for(const k of Object.keys(d.log).sort((a,b)=>dayNum(b)-dayNum(a)).slice(0,21)){const e=d.log[k];if(!e||typeof e!=='object'||k.length>12)continue;o.log[k]={};for(const f of LOG_F)if(e[f])o.log[k][f]=num(e[f],0,0,1e9)}if(['off','p1','p2','p3'].includes(d.zh))o.zh=d.zh;o.zhOK=Math.floor(num(d.zhOK,0));o.zhDay=String(d.zhDay||'').slice(0,12);o.zhStreak=Math.floor(num(d.zhStreak,0,0,9999));if(d.zhMiss&&typeof d.zhMiss==='object')for(const k of Object.keys(d.zhMiss).slice(0,40))if(k.length<=6)o.zhMiss[k]=Math.floor(num(d.zhMiss[k],0,0,999));if(d.st&&typeof d.st==='object'){o.st.lim=ST_LIMS.includes(d.st.lim)?d.st.lim:0;o.st.day=String(d.st.day||'').slice(0,12);o.st.used=num(d.st.used,0,0,86400);o.st.extra=num(d.st.extra,0,0,600)}o.mathOK=Math.floor(num(d.mathOK,0));
   // v5 -> v6 adds more towns; each keeps its own build progress, layout, helpers and prices
   const okLay=L=>{const r={};if(L&&typeof L==='object')for(const k in L){const v=L[k];if(typeof v==='number'&&isFinite(v))r[k]=v;else if(Array.isArray(v)&&v.length===2&&v.every(n=>typeof n==='number'&&isFinite(n)))r[k]=v.slice()}return r};
   if(Array.isArray(d.townsOpen))o.townsOpen=['city'].concat(['beach','snow'].filter(t=>d.townsOpen.includes(t)));
@@ -587,6 +587,7 @@ function served(c){
   if(c.kind==='granny'){tip+=3;floatText(c.x,c.y,2.6,'Thank you, dear!','#fff')}
   if(c.kind==='critic'){tip+=10;criticReview(c)}
   if(c.reg)tip+=regServed(c);
+  if(c.insp)tip+=gwReview(c);
   if(EV){const z=evTip();tip+=z;if(Math.random()<.35)floatText(c.x,c.y,2.9,EV.hi.split('!')[0]+'!','#fff')}
   if(c.zh){logInc('zc');const z=zhTip();tip+=z;S.zhOK=(S.zhOK||0)+1;floatText(c.x,c.y,3.1,'谢谢! xièxie +$'+z,'#ffe28a');zhSay('谢谢')}
   S.waits.push(Math.round(c.qT));if(S.waits.length>10)S.waits.shift();
@@ -649,7 +650,33 @@ function openRating(){calcRating();
   const row=(ic,n,v,tip)=>'<div class="up"><div class="ic">'+ic+'</div><div><b>'+n+'</b>'+tip+'</div><div class="stars">'+(v?starStr(v):'—')+'</div></div>';
   openModal('<h2>Shop Stars</h2><p style="font-size:34px;margin:2px 0;color:#e8a200">'+starStr(rating)+'</p><p>More stars bring more hungry friends!</p>'+
     row('⏱️','Speed',rat.speed,'Serve friends quickly')+row('🧽','Clean',rat.clean,'Wipe messy tables')+row('🎈','Decorations',rat.decor,'Build balloons, the fountain and the statue')+
-    row('📝','Food critics',rat.critic?Math.round(rat.critic*2)/2:0,S.critics.length?'What the critics said':'No critic has visited yet')+'<button class="big" id="mClose">Done ✓</button>',()=>{$('mClose').onclick=closeModal})}
+    row('🥄','Golden Whisks',S.gw.best?S.gw.best:0,(S.gw.best?whiskRow(S.gw.best,18)+' ':'')+(S.gw.best>=3?'The best score!':'A secret inspector may visit. Keep it fast and clean!'))+row('📝','Food critics',rat.critic?Math.round(rat.critic*2)/2:0,S.critics.length?'What the critics said':'No critic has visited yet')+'<button class="big" id="mClose">Done ✓</button>',()=>{$('mClose').onclick=closeModal})}
+/* ---- Golden Whisk Guide inspector ---- */
+const whiskSVG=(on,sz)=>{const c=on?'#e8a200':'#d9cfbf',w=sz||34;return'<svg width="'+w+'" height="'+Math.round(w*1.2)+'" viewBox="0 0 34 41" style="vertical-align:middle"><g fill="none" stroke="'+c+'" stroke-width="2.6"><ellipse cx="17" cy="12" rx="9" ry="11"/><ellipse cx="17" cy="12" rx="4" ry="11"/><path d="M17 1v22"/></g><rect x="13.5" y="22" width="7" height="18" rx="3.5" fill="'+c+'" stroke="#8a5a00" stroke-width="1"/></svg>'};
+const whiskRow=(n,sz)=>[0,1,2].map(i=>whiskSVG(i<n,sz)).join('');
+function whiskIcon(x,y,s,col){ctx.save();ctx.translate(x,y);ctx.strokeStyle=col;ctx.lineWidth=2.2*s;ctx.beginPath();ctx.ellipse(0,-10*s,7*s,9*s,0,0,6.283);ctx.stroke();ctx.beginPath();ctx.ellipse(0,-10*s,3*s,9*s,0,0,6.283);ctx.stroke();
+  ctx.fillStyle=col;rrect(-2.8*s,-2*s,5.6*s,14*s,2.8*s);ctx.fill();ctx.strokeStyle='#8a5a00';ctx.lineWidth=1*s;ctx.stroke();ctx.restore()}
+let gwDay=-1,gwCard='';
+function gwShow(){if(gwCard&&!modalOpen&&started){const h=gwCard;gwCard='';openModal(h,()=>{$('mClose').onclick=closeModal})}}
+function gwTick(dt){gwShow();if(!started||!S.day||!has('counter'))return;const g=S.gw;
+  if(gwDay!==S.day.n){gwDay=S.day.n;if(S.lvl>=3&&g.due<0&&S.day.t<60){const gap=S.day.n-g.last;if(g.n===0||gap>=4||(gap>=2&&Math.random()<.5)){g.due=rnd(Math.max(20,S.day.t+15),100);hint('🕵️ Psst! A secret inspector is in town!','The Golden Whisk Guide is watching. Keep it fast and clean!',8);sfx('unlock')}}}
+  if(g.due>=0&&S.day.t>=g.due&&queue.length<6&&!customers.some(c=>c.insp)){spawnCustomer(false);const c=customers[customers.length-1];
+    Object.assign(c,{insp:true,reg:null,usual:false,zh:false,kind:'',shirt:'#b8925a',hair:'#3a2a1a',long:false,spd:2.4});g.due=-1;g.last=S.day.n}}
+const GW_CHECK=[
+ ['⏱️','Fast service',c=>c.qT<25,'Serve faster. Helpers and the turbo oven help!'],
+ ['🧽','Clean tables',()=>dirtyCount()===0,'Wipe the messy tables (or hire a cleaner).'],
+ ['⭐','Shop stars',()=>{calcRating();return rating>=4},'Get 4 or more Shop Stars.'],
+ ['🍕','Tasty menu',()=>menu().length>=3,'Build pepperoni and veggie toppings.'],
+ ['🎈','Pretty shop',()=>{calcRating();return rat.decor>=4},'Add decorations or finish goals.']];
+function gwReview(c){const g=S.gw,res=GW_CHECK.map(k=>k[2](c)),pts=res.filter(Boolean).length,w=pts>=5?3:pts>=4?2:pts>=2?1:0;
+  g.n++;g.hist.push(w);if(g.hist.length>5)g.hist.shift();const up=w>g.best,prize=up?Math.round(150*(w-g.best)*TH().pay):0;if(up)g.best=w;
+  confetti(c.x,c.y,up?50:20);sfx('level');floatText(c.x,c.y,3.1,'🕵️ Inspector!','#ffe28a');if(prize)collect(prize,c.x,c.y);save();hudCache='';
+  const html='<h2>🕵️ Surprise!</h2><p>That customer was the secret inspector from the <b>Golden Whisk Guide</b>!</p><p style="margin:6px 0">'+whiskRow(w,44)+'</p>'+
+    '<p><b>'+(w===3?'Three Golden Whisks! The best pizza in town! 🏆':w===2?'Two Golden Whisks! Wonderful!':w===1?'One Golden Whisk! Well done!':'No whisk this time, but the inspector will come back!')+'</b></p>'+
+    GW_CHECK.map((k,i)=>'<div class="up"><div class="ic">'+k[0]+'</div><div><b>'+k[1]+'</b>'+(res[i]?'':'<br><span class="small">'+k[3]+'</span>')+'</div><div class="stars">'+(res[i]?'✅':'➖')+'</div></div>').join('')+
+    (up?'<p>New best! Prize <b>+$'+prize+'</b>. Your whisks go on the shop sign and bring more customers.</p>':'<p>Your best is still '+g.best+' whisk'+(g.best===1?'':'s')+'. Whisks never go away.</p>')+'<button class="big" id="mClose">Yay!</button>';
+  gwCard=html;gwShow();
+  return 20}
 function freeSeat(){for(const t of tables){if(!has(t.id))continue;for(const s of t.seats)if(!s.occ&&!s.dirty)return[t,s]}return null}
 const EXIT=[[11.2,12.6],[11.2,14.5],[24,14.5]];
 const orderDone=c=>!remaining(c.want.pz,c.got.pz).length&&c.got.s>=c.want.s;
@@ -744,7 +771,7 @@ function update(dt){
     else if(c.state==='leave'){if(followPath(c,c.spd+.2,dt))customers.splice(i,1)}
   }
   // ---- helper chef ----
-  updateMath(dt);updateZh(dt);evTick(dt);dayTick(dt);syncTick(dt);
+  updateMath(dt);updateZh(dt);evTick(dt);gwTick(dt);dayTick(dt);syncTick(dt);
   helpers.forEach(h=>h.role==='cleaner'?updateCleaner(dt,h):h.role==='runner'?updateRunner(dt,h):updateHelper(dt,h));
   if(has('table1')&&!S.designed&&!designHinted&&S.tut>=99){designHinted=1;hint('🛠️ New! Design your shop','Open the Shop and tap Design',8)}
   if(townDone(S.town)&&TOWNS[S.town==='city'?'beach':'snow']&&!S.townsOpen.includes(S.town==='city'?'beach':'snow')&&!mapHinted){mapHinted=1;hint('🗺️ A new town is waiting!','Tap the map button to open a new shop',9)}
@@ -992,6 +1019,7 @@ function drawBackWalls(){
   // sign
   const c=P(10.5,2,1.45);poly([[7.9,2,1.12],[13.1,2,1.12],[13.1,2,1.78],[7.9,2,1.78]],'#e8453c');
   ctx.save();ctx.translate(c[0],c[1]);ctx.transform(1,.5,0,1,0,0);{const nm=shopName().toUpperCase();txt(nm,0,0,Math.round(Math.min(TW*.36,TW*2.3/(.66*Math.max(1,nm.length)))),'#fff','#a82c25')};ctx.restore();
+  for(let i=0;i<S.gw.best;i++){const q=P(10.5+(i-(S.gw.best-1)/2)*.75,2,2.15);whiskIcon(q[0],q[1],SC*.9,'#e8a200')}
   [5.0,12.0,15.8].forEach(x=>{poly([[x-.55,2,.85],[x+.55,2,.85],[x+.55,2,1.55],[x-.55,2,1.55]],'#fff');poly([[x-.45,2,.92],[x+.45,2,.92],[x+.45,2,1.48],[x-.45,2,1.48]],'#bfe6ff')});
   box(2.7,1.7,3.0,13.15,0,h,'#f4f4ef','#3d8fd6',false,false);
   poly([[3,2,0],[3,13.15,0],[3,13.15,.32],[3,2,.32]],'#4d97d8');
@@ -1167,7 +1195,7 @@ function render(){
   piles.forEach(p=>add(p.x+p.y,()=>{const q=P(p.x,p.y,p.z);ell(q[0],q[1],14*SC,6*SC,'rgba(0,0,0,.15)');bills(q[0],q[1],Math.min(10,Math.ceil(p.amt/10)),SC);
     if(p.key==='gift')txt('🎁',q[0],q[1]-26*SC,Math.round(18*SC),'#fff')}));
   // characters
-  customers.forEach(c=>add(c.x+c.y+(c.sit?.02:0),()=>{const q=P(c.x,c.y,0);person(q[0],q[1],{s:c.kind==='kid'?SC*.8:SC,bun:c.kind==='granny',glasses:c.kind==='granny',beret:c.kind==='critic',shirt:c.shirt,skin:c.skin,hair:c.hair,long:c.long,face:c.face,phase:c.phase,moving:c.mv,sit:c.sit,pz:(c.state==='leave'&&c.seat==null)?c.got.pz:null,s2:(c.state==='leave'&&c.seat==null)?c.got.s:0})}));
+  customers.forEach(c=>add(c.x+c.y+(c.sit?.02:0),()=>{const q=P(c.x,c.y,0);person(q[0],q[1],{s:c.kind==='kid'?SC*.8:SC,bun:c.kind==='granny',glasses:c.kind==='granny',beret:c.kind==='critic'||c.insp,shirt:c.shirt,skin:c.skin,hair:c.hair,long:c.long,face:c.face,phase:c.phase,moving:c.mv,sit:c.sit,pz:(c.state==='leave'&&c.seat==null)?c.got.pz:null,s2:(c.state==='leave'&&c.seat==null)?c.got.s:0})}));
   helpers.forEach(h=>add(h.x+h.y,()=>{const q=P(h.x,h.y,0),col=ROLES[h.role][3];person(q[0],q[1],{shirt:col,skin:'#e9b48a',hat:0,hatCol:shade(col,.8),apron:true,face:h.face,phase:h.phase,moving:h.mv,pz:h.pz,s2:h.s});
     ctx.font=Math.round(13*SC)+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(ROLES[h.role][0],q[0]+15*SC,q[1]-62*SC);const lv=sLv(h.role);if(lv>1)txt('★'+lv,q[0]+15*SC,q[1]-74*SC,Math.round(10*SC),'#ffc93c','#7a4a00')}));
   if(has('pet'))add(pet.x+pet.y,()=>{const q=P(pet.x,pet.y,0);petDraw(q[0],q[1],S.look.pet,pet.face,pet.mv?pet.phase:0,SC)});
@@ -1179,6 +1207,7 @@ function render(){
   // overlays
   customers.forEach(c=>{if(c.state==='queue'&&queue.indexOf(c)<4&&Math.abs(c.x-SLOT(queue.indexOf(c)).x)+Math.abs(c.y-SLOT(queue.indexOf(c)).y)<.3){const q=P(c.x,c.y,2.05);const g=c.got.pz.slice();const it=c.want.pz.map(t=>{const i=g.indexOf(t);if(i>=0)g.splice(i,1);return{k:t,done:i>=0}});if(c.want.s)it.push({k:'s',done:c.got.s>=1});if(c.usual&&c.qT<14&&!it.some(i=>i.done))regBubble(q[0],q[1],c);else bubble(q[0],q[1],it,c.zh);if(c.reg)txt(regById(c.reg).name,q[0],q[1]-(c.usual&&c.qT<14?44:38)*SC*1.2,Math.round(10*SC),'#fff','#2b2118')}if(c.rush&&c.state==='queue'){const q=P(c.x,c.y,1.75);star(q[0]+12*SC,q[1],5*SC,'#ffc93c')}
     if(c.state==='queue'&&c.kind==='kid'&&c.qT<c.pat){const q=P(c.x,c.y,1.45);ctx.beginPath();ctx.arc(q[0]-16*SC,q[1],7*SC,-Math.PI/2,-Math.PI/2+(1-c.qT/c.pat)*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke();txt('⚡',q[0]-16*SC,q[1],Math.round(9*SC),'#ffc93c')}
+    if(c.insp&&c.state==='queue'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('🔍',q[0]-16*SC,q[1]+Math.sin(T*3)*2*SC)}
     if(c.state==='queue'&&c.kind==='critic'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('📝',q[0]-16*SC,q[1])}
     if(c.heart>0){const q=P(c.x,c.y,2.0+(1.6-c.heart)*.5);ctx.globalAlpha=Math.min(1,c.heart);heart(q[0]-8*SC,q[1],SC*1.2);heart(q[0]+9*SC,q[1]-8*SC,SC*.9,'#ff8fb8');ctx.globalAlpha=1}
     if(c.state==='eat'){const q=P(c.x,c.y,1.9);ctx.beginPath();ctx.arc(q[0],q[1],9*SC,-Math.PI/2,-Math.PI/2+c.t/3.5*6.283);ctx.strokeStyle='#3fae5a';ctx.lineWidth=4*SC;ctx.stroke()}});
@@ -1533,7 +1562,7 @@ function resetLayout(){S.layout={};placeAll();afterMove();save();sfx('unlock');t
 /* ---- shop menu: upgrades, menu prices, helpers ---- */
 const PRICE_BASE={c:15,p:18,v:18,s:5},PRICE_NAMES=['Super cheap','Cheap','Normal','Pricey','Fancy'];
 const priceAt=(t,v)=>Math.round(PRICE_BASE[t]*(1+.2*v)*TH().pay),priceOf=t=>priceAt(t,S.prices[t]);
-function crowdFactor(){const ks=menu().concat(has('soda')?['s']:[]);return 1+ks.reduce((a,k)=>a+S.prices[k],0)/ks.length*.18}
+function crowdFactor(){const ks=menu().concat(has('soda')?['s']:[]);return (1+ks.reduce((a,k)=>a+S.prices[k],0)/ks.length*.18)*(1-.06*((S.gw&&S.gw.best)||0))}
 const ROLES={baker:['🍞','Baker','Brings pizzas and sodas to the counter','#3fae5a',()=>true,''],
   cleaner:['🧽','Cleaner','Wipes messy tables for you','#3d8fd6',()=>has('table1'),'Build a table first'],
   runner:['🚗','Drive-Thru Runner','Makes and hands out drive-thru orders','#ff9f43',()=>has('drive'),'Build the Drive-Thru first']};
@@ -1795,7 +1824,7 @@ $('ctlHint').textContent=(isTouch?'Tap where you want to go, or drag to steer.':
 if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textContent='Welcome back, chef! Your shop missed you.'}
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
-window.PP={REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+window.PP={gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,forceMath:k=>{mathKind=k;setMath(true)},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
 }
 
 if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
