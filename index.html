@@ -12,6 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Pizza Pals</title>
+<meta name="claude:search" content="A cheerful isometric pizza shop game for kids. Walk the chef around the shop, bake pizzas, make drinks and treats at machines, and serve customers to earn money and grow the shop. A tycoon and cooking game with towns from around the world, maths and Mandarin bonus questions.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -535,7 +536,7 @@ cv.addEventListener('pointerdown',e=>{if(design){designDown(e);try{cv.setPointer
 cv.addEventListener('pointermove',e=>{if(design){designMove(e);return}if(e.pointerId!==joy.id)return;joy.x=e.clientX;joy.y=e.clientY;
   const dx=joy.x-joy.bx,dy=joy.y-joy.by,d=Math.hypot(dx,dy),R=70;if(d>14&&!joy.drag){joy.drag=true;pl.path=[];pl.goal=null}if(d>R){joy.bx=joy.x-dx/d*R;joy.by=joy.y-dy/d*R}});
 // a quick tap or click (no drag) walks the chef to that spot; a drag is the joystick
-const endJoy=e=>{if(design){designUp();return}if(e.pointerId!==joy.id)return;if(e.type==='pointerup'&&!joy.drag&&performance.now()-joy.t0<600&&started&&!paused&&!modalOpen){if(!tapBrk(e.clientX,e.clientY)&&!tapUpg(e.clientX,e.clientY)&&!tapBadge(e.clientX,e.clientY)&&!tapHelper(e.clientX,e.clientY)){tapCustomer(e.clientX,e.clientY);goTo(e.clientX,e.clientY)}}joy.id=null;joy.drag=false};
+const endJoy=e=>{if(design){designUp();return}if(e.pointerId!==joy.id)return;if(e.type==='pointerup'&&!joy.drag&&performance.now()-joy.t0<600&&started&&!paused&&!modalOpen){if(!tapBrk(e.clientX,e.clientY)&&!tapUpg(e.clientX,e.clientY)&&!tapBadge(e.clientX,e.clientY)&&!tapHelper(e.clientX,e.clientY)){tapCustomer(e.clientX,e.clientY);if(!tapMach(e.clientX,e.clientY))goTo(e.clientX,e.clientY)}}joy.id=null;joy.drag=false};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
@@ -954,8 +955,17 @@ function machTick(dt,still){
   for(const k in DRINK){const it=MITEM(k);if(!it||!mlv(k)||(brk&&brk.id===k))continue;const l=mlv(k),cap=[0,3,5,6][l],gap=[0,5,3.5,2.5][l];
     if(mStock[k]<cap){mT[k]+=dt;if(mT[k]>=gap){mT[k]=0;mStock[k]++;spend(Math.max(1,Math.round(TH().pay)),'ing')}}else mT[k]=0;
     const p=layPos(k),sx=p[0]+.4,sy=p[1]+1.1;
-    if(still&&pl.tPick<=0&&mStock[k]>0&&dist(pl.x,pl.y,sx,sy)<1.0&&pl.ex.length<3){const want=[];queue.forEach(c=>remaining(c.want.x||[],c.got.x||[]).forEach(x=>want.push(x)));counter.ex.concat(pl.ex).forEach(x=>{const i=want.indexOf(x);if(i>=0)want.splice(i,1)});
-      if(want.includes(it)){mStock[k]--;pl.ex.push(it);pl.tPick=.2;sfx('pick');fly(it,sx,p[1]+.3,.8,pl.x,pl.y,1.2);if(k==='coconut'&&Math.random()<.5)floatText(sx,p[1],1.6,pick(['Shiok! 🥥','Chop chop! 🥥','So fresh! 🥥']),'#fff')}}}}
+    if(still&&pl.tPick<=0&&mStock[k]>0&&nearMach(k)&&pl.ex.length>=3)machSay(k,'full');
+    if(still&&pl.tPick<=0&&mStock[k]>0&&nearMach(k)&&pl.ex.length<3){const want=[];queue.forEach(c=>remaining(c.want.x||[],c.got.x||[]).forEach(x=>want.push(x)));counter.ex.concat(pl.ex).forEach(x=>{const i=want.indexOf(x);if(i>=0)want.splice(i,1)});
+      if(want.includes(it)){mStock[k]--;pl.ex.push(it);pl.tPick=.2;sfx('pick');fly(it,sx,p[1]+.3,.8,pl.x,pl.y,1.2);if(k==='coconut'&&Math.random()<.5)floatText(sx,p[1],1.6,pick(['Shiok! 🥥','Chop chop! 🥥','So fresh! 🥥']),'#fff')}else machSay(k,'none')}}}
+/* v8.4: pick up from any side of a machine (it can be moved in Design), and say why nothing was picked up */
+function nearMach(k){const p=layPos(k),z=MSZ(k),dx=Math.max(p[0]-pl.x,0,pl.x-p[0]-z[0]),dy=Math.max(p[1]-pl.y,0,pl.y-p[1]-z[1]);return Math.hypot(dx,dy)<.95||dist(pl.x,pl.y,p[0]+.4,p[1]+1.1)<1.2}
+let machSayT=0,machSayK='';function machSay(k,why){if(T-machSayT<6&&machSayK===k+why)return;machSayT=T;machSayK=k+why;const it=MITEM(k),e=it&&EXM[it];if(!e)return;
+  if(why==='full')hint('Your hands are full of treats!','Put them on the counter first',4);else hint('Nobody ordered '+e[0]+' '+e[1]+' yet.','Pick it up when a customer asks for it',4)}
+function tapMach(sx,sy){if(design)return false;let best=null,bd=1e9;MK.forEach(k=>{if(!mlv(k)||k==='sroom'||!DRINK[k]||!MITEM(k))return;const p=layPos(k),z=MSZ(k);
+    for(const h of [.2,.6,1.0]){const q=P(p[0]+z[0]/2,p[1]+z[1]/2,h),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<bd){bd=d;best=k}}});
+  if(!best||bd>30*SC)return false;const p=layPos(best),z=MSZ(best),path=findPath(p[0]+z[0]/2,p[1]+z[1]+.5);if(!path||!path.length)return false;
+  pl.path=path;pl.goal={x:path[path.length-1][0],y:path[path.length-1][1],t:0};pl.stuckT=0;initAudio();sfx('tap');return true}
 let stallT=0,stallK='';
 function stallTick(dt){const c=queue[0];if(!c||c.state!=='queue'||mine(c)||remaining(c.want.pz,c.got.pz).length){stallT=0;return}const xn=remaining(c.want.x||[],c.got.x||[]).filter(k=>!counter.ex.includes(k)&&!pl.ex.includes(k)&&!helpers.some(h=>(h.ex||[]).includes(k)));if(!xn.length){stallT=0;return}
   stallT+=dt;if(stallT<8)return;const k=xn[0],mk=EXM[k][5];if(stallK===k&&stallT<30)return;stallK=k;stallT=8.01;
@@ -1320,7 +1330,7 @@ function upgItems(){if(!has('counter')||design)return[];const P2=TH().pay,a=[];
   return a.filter(u=>S.cash>=u.c)}
 function drawUpg(){if(design||!started)return;upgItems().forEach(u=>{const q=P(u.x,u.y,u.z),b=Math.abs(Math.sin(T*3+u.x))*5*SC;ctx.beginPath();ctx.arc(q[0],q[1]-b,11*SC,0,7);ctx.fillStyle='#3fae5a';ctx.fill();ctx.lineWidth=2.5*SC;ctx.strokeStyle='#fff';ctx.stroke();
   ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(q[0],q[1]-b-7*SC);ctx.lineTo(q[0]+6*SC,q[1]-b);ctx.lineTo(q[0]+2.5*SC,q[1]-b);ctx.lineTo(q[0]+2.5*SC,q[1]-b+6*SC);ctx.lineTo(q[0]-2.5*SC,q[1]-b+6*SC);ctx.lineTo(q[0]-2.5*SC,q[1]-b);ctx.lineTo(q[0]-6*SC,q[1]-b);ctx.closePath();ctx.fill()})}
-function tapUpg(sx,sy){const it=upgItems().find(u=>{const q=P(u.x,u.y,u.z),q2=P(u.x,u.y,.6);return Math.hypot(q[0]-sx,q[1]-sy)<26*SC||Math.hypot(q2[0]-sx,q2[1]-sy)<24*SC});if(!it)return false;sfx('tap');
+function tapUpg(sx,sy){const it=upgItems().find(u=>{const q=P(u.x,u.y,u.z);return Math.hypot(q[0]-sx,q[1]-sy)<24*SC});if(!it)return false;sfx('tap');
   const bt=shuf(['<button class="big" id="uYes">⬆️ Upgrade $'+it.c+'</button>','<button class="big gray" id="uNo">Not now</button>']).join('');
   notice('<h2>'+it.ic+' Upgrade?</h2><p class="nt">'+it.n+': '+it.fx+'</p>'+bt,()=>{$('uNo').onclick=closeModal;$('uYes').onclick=()=>{if(S.cash<it.c){sfx('nope');return closeModal()}it.buy();confetti(it.x,it.y,30);burst(it.x,it.y,'#3fae5a');closeModal()}});return true}
 function tapCustomer(sx,sy){let best=null,bd=46*SC;customers.forEach(c=>{if(c.state==='leave'||c.state==='go')return;const q=P(c.x,c.y,.9),d=Math.hypot(q[0]-sx,q[1]-sy);if(d<bd){bd=d;best=c}});if(best){best.th=null;showThought(best,1)}return best}
