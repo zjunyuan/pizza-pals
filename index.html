@@ -188,7 +188,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='8.1'; // bump on every republish
+const GAME_VERSION='8.2'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -2740,9 +2740,20 @@ if(hadSave&&S.n>0){$('bPlay').textContent='▶ Continue';$('titleSub').textConte
 (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(drawLogo);drawLogo();
 requestAnimationFrame(frame);
 window.PP={get brk(){return brk},set brkT(v){brkT=v},get rush(){return rush},fixTap,layPos,exList,get mStock(){return mStock},get plr(){return pl},nextC,get tables(){return tables},get queue(){return queue},openZhCard,openWords,zhParse,zhDailyWord,zhQuiz,get zhStep(){return zhStep},yrTick,get yrT(){return yrT},set yrT(v){yrT=v},openHire,get hireList(){return hireList},hSpd,hWage,get helpers(){return helpers},openShop,labBuy,rsOn,ovtNow,get FRIDGE(){return FRIDGE},COST,spawnCustomer,tapCustomer,showThought,thinkOf,get thLog(){return thLog},openBdg,BADGES,bdgTick,get bdgT(){return bdgT},set bdgT(v){bdgT=v},openSound,get musStep(){return musStep},openMailer,mailTick,frSell,frDo,frBonus,openMap,townCan,barStock,counter,EXM,counter,EXM,adStart,adEnd:()=>{if(S.ad)S.ad.left=0},openWho,switchTo,get PROF(){return PROF},SAVE_KEY,photoOn,photoOff,takePhoto,get photo(){return photo},openPet,pet,petTick,openPack,openStk,givePack,STK,recSpawn:i=>{spawnCustomer(false);const c=customers[customers.length-1];Object.assign(c,{reg:null,usual:false,zh:false,insp:false,rec:i,want:{pz:[S.rec[i].b],s:0}});return c},gwSpawn:()=>{S.gw.due=0;gwTick(0)},gwReview,GW_CHECK,REGS,spawnReg:id=>{const r=Math.random;Math.random=()=>0.01;try{spawnCustomer(false)}finally{Math.random=r}const c=customers[customers.length-1];const R=regById(id);Object.assign(c,{reg:id,want:{pz:R.fav.pz.slice(),s:R.fav.s},usual:!!(S.reg[id]&&S.reg[id].k),zh:false});return c},serveFront:()=>{const c=queue.find(x=>x.reg)||queue[0];if(c){c.got={pz:c.want.pz.slice(),s:c.want.s};served(c)}},setWx:(a,b)=>{S.wx.now=a;if(b)S.wx.next=b;hudCache=''},useStock,dayEnd:()=>{S.day.t=DAY_LEN},get COST(){return COST},setDate:d=>{EV_DATE=d;evT=0;evTick(1)},get EV(){return EV},eventNow,get zhQ(){return zhQ},forceZh:k=>{zhKind=k;setZh(true)},openZh,openZhCard,zhOrder,get customers(){return customers},stAdd:x=>{stDay();S.st.used+=x},get stClosed(){return stClosed},openName,econ,pinExpire:()=>{pinOK=0},pullNow,pushNow,makeSaveCode,readSaveCode,openFamily,openSaveCode,get fam(){return fam},sync,startTour,ovenPick,plNeed,crates,cookNeeds,upgItems,tapUpg,MITEM,wbCalc,todF,tod,nightAmt,forceMath:k=>{mathKind=k;setMath(true)},tillAsk,set tillQ(v){tillQ=v},openMath,setMath,get mathQ(){return mathQ},get mathOn(){return mathOn},travel,openMap,townDone,openDesign,closeDesign,layoutOK,resetLayout,get design(){return design},get drag(){return drag},anchor,P:(x,y,z)=>P(x,y,z),BOOTH,DECO,sodaM,get helpers(){return helpers},syncHelpers,priceOf,crowdFactor,slotsNow,shop:t=>openShop(t),goTo,findPath,stat,openDaily,openRating,get rating(){return rating},served,get rush(){return rush},crates,perk,pendingPick,get cars(){return cars},close:closeModal,open:()=>openChef(),up:()=>openUpgrades(),reset:()=>confirmReset(1),S:()=>S,pl,counter,ovens,customers,get piles(){return piles},get tables(){return tables},give:n=>{S.cash+=n},unlockTo:n=>{while(S.n<n){S.paid=costOf(CHAIN[S.n]);unlockNext()}},start};
+// auto-update (v8.2): the iPad home-screen app can keep an old copy for hours. On github.io, check for a newer GAME_VERSION
+// when the game opens, when it comes back to the front, and every 10 min. The check URL has a ?u= stamp so GitHub's 10-min cache is skipped.
+// New version + not mid-game (title screen, or just came back to the app) = save and reload; while playing = a short hint, loads next time.
+let updNew='';
+function updCheck(){if(!/github\.io$/.test(location.hostname)||!navigator.onLine)return Promise.resolve('');
+  return fetch(location.pathname+'?u='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():'').then(t=>{const m=t.match(/const GAME_VERSION='([^']+)'/);return m&&m[1]!==GAME_VERSION?m[1]:''}).catch(()=>'')}
+function updGo(v){const k='pizzapals.upd';if(sessionStorage.getItem(k)===v)return;sessionStorage.setItem(k,v);try{if(started)save()}catch(e){}
+  location.replace(location.pathname+'?u='+Date.now())}
+function updTick(back){updCheck().then(v=>{if(!v)return;updNew=v;if(!started||back)updGo(v);else hint('🆕 New version '+v+' is ready!','It loads next time you open the game',8)})}
+if(/github\.io$/.test(location.hostname)){addEventListener('load',()=>setTimeout(()=>updTick(false),1500));setInterval(()=>updTick(false),6e5);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)updTick(true)})}
 }
 
-if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&/^https:$/.test(location.protocol)&&/github\.io$/.test(location.hostname))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}));
 </script>
 </body>
 </html>
