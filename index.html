@@ -188,7 +188,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='7.9'; // bump on every republish
+const GAME_VERSION='8.0'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -2028,11 +2028,13 @@ function tillAsk(c){if(!S.till||S.math==='off'||mathOn||rush.on||c.group||c.zh||
   const b=Math.max(1,Math.round(exPrice(c)+c.want.pz.reduce((a,t)=>a+priceOf(t),0)+(c.want.s?priceOf('s'):0)));tillQ={bill:b,who:pick(NAMES)};mathKind='till';mathT=35;setMath(true);sfx('coin')}
 function setMath(on){mathOn=on;if(!on)mathT=rnd(40,70);const b=$('mathBtn');b.classList.toggle('hide',!on);if(on)b.innerHTML=(mathKind==='till'?'🧾':mathKind==='change'?'💵':'🍕')+'<b>'+(mathKind==='till'?'Change!':'Bonus tip!')+'</b>'}
 const tipNow=()=>Math.round(({easy:5,med:10,hard:15}[S.math]||5)*TH().pay);
+// cash handed over for a real bill: one note up to $100, then whole $50 notes, so change is always under $50 (no gaps for big late-game orders)
+const payWith=bill=>bill<20?20:bill<50?50:bill<100?100:Math.floor(bill/50)*50+50;
 function mkChange(tq){const L=S.math;let who=pick(NAMES),bill,paid,pieces;
   if(tq){who=tq.who;bill=tq.bill;
     if(L==='easy'){paid=Math.ceil((bill+1)/10)*10;pieces=[5,1]}
-    else if(L==='med'){paid=[20,50,100,200].find(v=>v>bill);pieces=[20,10,5,1]}
-    else{bill=bill-1+pick([.25,.5,.75]);paid=[20,50,100,200].find(v=>v>bill);pieces=[20,10,5,1,.25]}
+    else if(L==='med'){paid=payWith(bill);pieces=[20,10,5,1]}
+    else{bill=bill-1+pick([.25,.5,.75]);paid=payWith(bill);pieces=[20,10,5,1,.25]}
     return{kind:'change',till:1,who,bill,paid,want:Math.round((paid-bill)*100)/100,pieces,give:[]}}
   if(L==='easy'){bill=Math.floor(rnd(1,10));paid=10;pieces=[5,1]}
   else if(L==='med'){bill=Math.floor(rnd(11,50));paid=bill<20?20:50;pieces=[20,10,5,1]}
