@@ -188,7 +188,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='7.5'; // bump on every republish
+const GAME_VERSION='7.6'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -656,7 +656,7 @@ function spawnCustomer(isRush){
   maybeRegular(c);maybeRecipe(c);c.got.x=[];{const L=exList(),morn=mlv('coffee')&&S.day&&S.day.t<DAY_LEN*.35;c.want.x=morn&&Math.random()<.45?['coffee']:L.length&&Math.random()<.35?[TH().food&&Math.random()<.5&&L.includes(TH().food)?TH().food:pick(L)]:[]}c.spd=c.kind==='granny'?1.6:c.kind==='kid'?3.1:2.4;
   customers.push(c);queue.push(c);
 }
-function spawnCar(){const soda=has('soda');cars.push({x:-4,y:16.35,col:pick(CARC),state:'line',want:{pz:[randType(),randType(),randType()],s:soda?2:0},got:{pz:[],s:0},t:0,heart:0,honk:false})}
+function spawnCar(){const soda=has('soda');cars.push({x:-4,y:16.35,col:pick(CARC),shirt:pick(SHIRTC),hair:pick(HAIRS),skin:pick(SKINS),state:'line',want:{pz:[randType(),randType(),randType()],s:soda?2:0},got:{pz:[],s:0},t:0,heart:0,honk:false})}
 function walk(e,tx,ty,spd,dt){const dx=tx-e.x,dy=ty-e.y,d=Math.hypot(dx,dy);if(d<.04){e.x=tx;e.y=ty;e.mv=false;return true}
   const st=Math.min(d,spd*dt);e.x+=dx/d*st;e.y+=dy/d*st;e.mv=true;e.phase=(e.phase||0)+dt*11;const sxd=dx-dy;if(Math.abs(sxd)>.05)e.face=sxd>0?1:-1;return false}
 function followPath(e,spd,dt){if(!e.path.length)return true;const p=e.path[0];if(walk(e,p[0],p[1],spd,dt))e.path.shift();return !e.path.length}
@@ -1650,11 +1650,18 @@ function drawDriveWindow(){
 function drawCar(c){
   const x=c.x,y=c.y;const q=P(x,y,0);ell(q[0],q[1]+4*SC,46*SC,14*SC,'rgba(0,0,0,.2)');
   box(x-1,y-.5,x+1,y+.5,.22,.42,c.col);
-  box(x-.55,y-.42,x+.45,y+.42,.64,.38,'#cfeeff',shade(c.col,1.1));
-  poly([[x+.45,y-.42,.64],[x+.45,y+.42,.64],[x+.45,y+.42,1.0],[x+.45,y-.42,1.0]],'#a8dcff');
+  // cabin: dark inside, driver seated, see-through glass, solid roof
+  const X0=x-.55,X1=x+.45,Y0=y-.42,Y1=y+.42,z0=.64,z1=1.18,hull=[[X0,Y1,z0],[X1,Y1,z0],[X1,Y0,z0],[X1,Y0,z1],[X0,Y0,z1],[X0,Y1,z1]];
+  poly(hull,'#4a6274');
+  ctx.save();ctx.beginPath();hull.forEach((p,i)=>{const q=P(p[0],p[1],p[2]);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.closePath();ctx.clip();
+  const dr=P(x-.05,y+.28,.27);person(dr[0],dr[1],{s:SC*.5,shirt:c.shirt||'#fff',skin:c.skin||'#f6c99f',hair:c.hair||'#3b2416',face:1,sit:1});
+  ctx.restore();
+  poly([[X0,Y1,z0],[X1,Y1,z0],[X1,Y1,z1],[X0,Y1,z1]],'rgba(190,230,255,.38)');
+  poly([[X1,Y0,z0],[X1,Y1,z0],[X1,Y1,z1],[X1,Y0,z1]],'rgba(168,220,255,.45)');
+  const fr=shade(c.col,.8);[[X0,Y1],[X1,Y1],[X1,Y0]].forEach(([a,b])=>{const u=P(a,b,z0),v=P(a,b,z1);ctx.strokeStyle=fr;ctx.lineWidth=3*SC;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(u[0],u[1]);ctx.lineTo(v[0],v[1]);ctx.stroke()});
+  poly([[X0,Y0,z1],[X1,Y0,z1],[X1,Y1,z1],[X0,Y1,z1]],shade(c.col,1.1));
   [[-.6],[.6]].forEach(([dx])=>{const w=P(x+dx,y+.5,.2);ell(w[0],w[1],8*SC,8*SC,'#2b2118');ell(w[0],w[1],3.5*SC,3.5*SC,'#bbb')});
   const hl=P(x+1,y+.3,.45);ell(hl[0],hl[1],3*SC,3*SC,'#fff6a0');const hl2=P(x+1,y-.3,.45);ell(hl2[0],hl2[1],3*SC,3*SC,'#fff6a0');
-  const dr=P(x-.05,y,.85);person(dr[0],dr[1]+14*SC,{s:SC*.6,shirt:'#fff',skin:'#f6c99f',hair:'#3b2416',face:1})
 }
 function drawFountain(){const [X,Y]=DECO.fountain;
   box(X-.9,Y-.9,X+.9,Y+.9,0,.4,'#cfd6dd','#b9c2cc');quadXY(X-.75,Y-.75,X+.75,Y+.75,.41,'#5bc0eb');
