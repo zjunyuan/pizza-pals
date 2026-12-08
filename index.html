@@ -188,7 +188,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='7.6'; // bump on every republish
+const GAME_VERSION='7.7'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -1694,7 +1694,7 @@ function bubble(x,y,items,zh,k){
     if(it.done)txt('✓',cx+9*s,cy+6*s,Math.round(13*s),'#23803a');else if(it.n>1||it.show)txt(it.left+'',cx+9*s,cy+6*s,Math.round(12*s),'#e8453c','#fff')})}
 
 let bgTown='',bgRoom=null;function townBg(){const rm=has('room2');if(bgRoom!==rm){bgRoom=rm;if(W)resize()}if(bgTown===S.town)return;bgTown=S.town;const g=(TH().grass||['#8bd16a'])[0];document.documentElement.style.background=g;document.body.style.background=g;const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',g)}
-function render(){townBg();
+function render(){townBg();if(ctx.reset)ctx.reset();
   // camera
   const PORT=!BIG&&H>W*1.3,fw=BIG&&!design?.85:PORT&&!design?.6:.3,tx=design?designCam[0]:pl.x*(1-fw)+(has('room2')?12.1:10.1)*fw,ty=design?designCam[1]:pl.y*(1-fw)+(has('room2')?6.9:7.6)*fw,ck=design?.3:.12;camX+=(tx-camX)*ck;camY+=(ty-camY)*ck;
   const shk=shakeT>0&&!modalOpen&&!paused;let shx=shk?rnd(-3,3):0,shy=shk?rnd(-3,3):0;
@@ -2621,16 +2621,27 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){save();if(
 addEventListener('pagehide',save);
 
 /* ================= LOOP ================= */
-function resize(){const vv=window.visualViewport;W=Math.round(vv&&vv.scale<=1.01?vv.width:innerWidth)||innerWidth;H=Math.round(vv&&vv.scale<=1.01?vv.height:innerHeight)||innerHeight;DPR=Math.min(2,devicePixelRatio||1);cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';
+// v7.7: robust canvas sizing. iPad showed the scene stretched tall: the canvas pixel size and its on-screen size got out of step.
+// viewSize() never trusts one odd reading; resize() caps the pixel buffer (iPad Safari refuses huge canvases); canvasOk() re-checks twice a second and repairs.
+function viewSize(){const vv=window.visualViewport,de=document.documentElement,ok=v=>v>=100&&v<=6000;
+  const ws=[vv&&vv.scale<=1.01?vv.width:0,innerWidth,de.clientWidth].filter(ok),hs=[vv&&vv.scale<=1.01?vv.height:0,innerHeight,de.clientHeight].filter(ok);
+  const sm=Math.max(screen.width||0,screen.height||0)||6000;
+  return[Math.round(Math.min(ws.length?ws[0]:innerWidth||1024,sm)),Math.round(Math.min(hs.length?hs[0]:innerHeight||768,sm))]}
+function resize(){[W,H]=viewSize();DPR=Math.min(2,devicePixelRatio||1);const MAXD=4096,MAXA=12e6;DPR=Math.max(.5,Math.min(DPR,MAXD/W,MAXD/H,Math.sqrt(MAXA/(W*H))));
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px';vgK='';
   BIG=Math.min(W,H)>=600;TW=BIG?Math.max(46,Math.min(92,W*.97/((S&&S.n>IDX.room2?16.5:13.6)*(H>W*1.2?.8:1)),(H-130)/7.4)):(H>W*1.3?Math.max(50,Math.min(92,W/7.3)):Math.max(46,Math.min(92,Math.min(W,H*1.25)/11)));if(design)TW=Math.max(28,Math.min(TW*.8,W/12.5,H/8.2));HW=TW/2;HH=TW/4;ZH=TW*.55;SC=TW/64;measure()}
-addEventListener('resize',resize);addEventListener('orientationchange',()=>{setTimeout(resize,200);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);addEventListener('pageshow',()=>{resize();setTimeout(resize,300)});addEventListener('load',()=>{setTimeout(resize,300);setTimeout(resize,1200)});
+addEventListener('resize',resize);document.addEventListener('visibilitychange',()=>{if(!document.hidden){resize();setTimeout(resize,400)}});addEventListener('focus',()=>setTimeout(resize,100));
+let cvChkT=0;function canvasOk(now){if(now-cvChkT<500)return;cvChkT=now;const [w,h]=viewSize(),r=cv.getBoundingClientRect();
+  if(Math.abs(w-W)>1||Math.abs(h-H)>1||cv.width!==Math.round(W*DPR)||cv.height!==Math.round(H*DPR)||Math.abs(r.width-W)>2||Math.abs(r.height-H)>2)resize()}
+addEventListener('orientationchange',()=>{setTimeout(resize,200);setTimeout(resize,700)});if(window.visualViewport)visualViewport.addEventListener('resize',resize);addEventListener('pageshow',()=>{resize();setTimeout(resize,300)});addEventListener('load',()=>{setTimeout(resize,300);setTimeout(resize,1200)});
 let lastT=performance.now(),rateT=0;
 function frame(now){const dt=Math.min(.05,(now-lastT)/1000);lastT=now;stTick(now);costTick();dayCardTick(dt);evBtnTick();
   if(started&&!paused&&!modalOpen&&S.tut>=99&&!S.tourDone&&T>3&&!design&&!stClosed)startTour();
   if(started&&!paused&&!modalOpen&&S.tut>=99){const L=pendingPick();if(L)openPick(L);else if(S.zh!=='off'&&!zhCardSeen&&!stClosed&&!design&&S.zhDay!==today()&&T>4)openZhCard()}
   if(started&&!paused&&!modalOpen&&!design&&!stClosed){update(dt);goalCheck();bdgTick(dt);thoughtTick(dt);yrTick(dt);if(rateT<=dt)labTick();S.mt=Date.now();rateT-=dt;if(rateT<=0){rateT=2;calcRating();ensureDaily()}}else if(started&&modalOpen){T+=dt}
   else T+=dt;
-  render();hud();requestAnimationFrame(frame)}
+  canvasOk(now);try{render()}catch(e){rndErr(e)}hud();requestAnimationFrame(frame)}
+let rndErrN=0;function rndErr(e){if(rndErrN++<5)console.error('render',e);try{ctx=cv.getContext('2d');if(ctx.reset)ctx.reset();else{for(let i=0;i<50;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0)}}catch(_){}}
 
 function drawLogo(){const c=$('logo'),g=c.getContext('2d');swapCtx(g,()=>{
   g.clearRect(0,0,420,230);const s=1.6;
