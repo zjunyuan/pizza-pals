@@ -188,7 +188,7 @@ body.photo #hud,body.photo #quest,body.photo #dayCard,body.photo #mathBtn,body.p
 'use strict';
 const $=id=>document.getElementById(id);
 const cv=$('cv');let ctx=cv.getContext('2d');
-const GAME_VERSION='8.2'; // bump on every republish
+const GAME_VERSION='8.3'; // bump on every republish
 const FONT='Fredoka,"Baloo 2",system-ui,sans-serif';
 const isTouch=matchMedia('(pointer:coarse)').matches||('ontouchstart' in window);
 let BIG=false,W=0,H=0,DPR=1,TW=64,HW=32,HH=16,ZH=35,SC=1,ox=0,oy=0;
@@ -300,7 +300,9 @@ const SLOT=i=>i<4?{x:10,y:9.15+i*.95}:i===4?{x:10,y:13.0}:{x:10-(i-5)*.95,y:14.0
 const WINDOW={x:15.5,y:12.2},DROP={x:10.5,y:7.0},MIRROR={x:16.1,y:10.5};
 const ovens=[{id:'oven',x0:4,x1:6,px:5,py:3.9,stock:0,t:0},{id:'oven2',x0:6.2,x1:8.2,px:7.2,py:3.9,stock:0,t:0},{id:'oven3',x0:17.5,x1:19.3,px:18.4,py:3.9,stock:0,t:0,fix:1},{id:'oven4',x0:19.5,x1:21.3,px:20.4,py:3.9,stock:0,t:0,fix:1}];
 const sodaM={x0:10.3,x1:11.7,px:11,py:3.7,stock:0,t:0};
-const counter={pz:[],s:0,ex:[]};
+const counter={pz:[],s:0,ex:[],mine:{pz:[],s:0,ex:[]}};
+// v8.3: food the chef (the child) put on the counter. Chinese-ordering customers only take these, so helpers never serve them (Junyuan, Dec 8).
+function mineFix(){const m=counter.mine,cut=(a,b)=>{const left=b.slice();return a.filter(t=>{const i=left.indexOf(t);if(i<0)return false;left.splice(i,1);return true})};m.pz=cut(m.pz,counter.pz);m.ex=cut(m.ex,counter.ex);m.s=Math.min(m.s,counter.s)}
 const EXM={coconut:['🥥','Coconut water',99,5,0,'coconut'],coffee:['☕','Coffee',99,4,0,'coffee'],icecream:['🍦','Ice cream',99,5,0,'icecream'],pasta:['🍝','Pasta',5,6,0,'pasta'],cake:['🍰','Cake',7,5,0,'cake'],tea:['🧋','Bubble tea',9,5,0,'tea'],gelato:['🍨','Gelato',5,6,'italy','local'],sushi:['🍣','Sushi',5,7,'japan','local'],burger:['🍔','Burger',5,7,'usa','local'],pie:['🥧','Meat pie',5,7,'aus','local'],satay:['🍢','Satay',5,8,'sg','local'],croissant:['🥐','Croissant',5,8,'paris','local'],chips:['🍟','Fish and chips',5,8,'london','local'],falafel:['🧆','Falafel',5,9,'cairo','local'],dumpling:['🥟','Dumplings',5,9,'beijing','local'],taco:['🌮','Tacos',5,9,'mexico','local']},BAR={x0:16.15,x1:16.95,y0:4.3,y1:7.1,px:15.6,py:5.7},BAR_MAX=3;
 const barOn=()=>false,exList=()=>Object.keys(EXM).filter(k=>EXM[k][5]&&mlv(EXM[k][5])>0&&(!EXM[k][4]||EXM[k][4]===S.town)),barStock={},barT={};Object.keys(EXM).forEach(k=>{barStock[k]=0;barT[k]=0});
 const exPrice=c=>(c.want.x||[]).reduce((a,k)=>a+Math.round((EXM[k][3]+(EXM[k][5]&&mlv(EXM[k][5])>=3?2:0))*TH().pay),0);
@@ -1005,9 +1007,9 @@ function update(dt){
     else if(pl.s>0&&car0.got.s<car0.want.s){pl.s--;car0.got.s++;pl.tDrop=.14;sfx('drop');fly('s',pl.x,pl.y,1.0,car0.x,car0.y,.8)}
   }
   if(has('counter')&&still&&pl.tDrop<=0&&pl.x>8.1&&pl.x<12.9&&pl.y>6.5&&pl.y<7.6){
-    if(pl.pz.length&&counter.pz.length<pzCap()){const t=pl.pz.pop();counter.pz.push(t);pl.tDrop=.12;sfx('drop');fly(t,pl.x,pl.y,1.1,9.5+(counter.pz.length>6?1:0),8,.6);if(S.tut===4)S.tut=5}
-    else if(pl.s>0&&counter.s<8){pl.s--;counter.s++;pl.tDrop=.12;sfx('drop');fly('s',pl.x,pl.y,1.0,11,8,.6)}
-    else if(pl.ex.length&&counter.ex.length<exCap()+2){const k=pl.ex.pop();counter.ex.push(k);pl.tDrop=.12;sfx('drop');fly(k,pl.x,pl.y,1.0,11.5,8,.6)}
+    if(pl.pz.length&&counter.pz.length<pzCap()){const t=pl.pz.pop();counter.pz.push(t);counter.mine.pz.push(t);pl.tDrop=.12;sfx('drop');fly(t,pl.x,pl.y,1.1,9.5+(counter.pz.length>6?1:0),8,.6);if(S.tut===4)S.tut=5}
+    else if(pl.s>0&&counter.s<8){pl.s--;counter.s++;counter.mine.s++;pl.tDrop=.12;sfx('drop');fly('s',pl.x,pl.y,1.0,11,8,.6)}
+    else if(pl.ex.length&&counter.ex.length<exCap()+2){const k=pl.ex.pop();counter.ex.push(k);counter.mine.ex.push(k);pl.tDrop=.12;sfx('drop');fly(k,pl.x,pl.y,1.0,11.5,8,.6)}
   }
   barTick(dt,still);
   // ---- cash piles & tables ----
@@ -1039,7 +1041,12 @@ function update(dt){
     if(c.state==='queue'){
       const qi=queue.indexOf(c);let sl=SLOT(qi);if(c.y>13.4&&sl.y<13.4&&Math.abs(c.x-10)>.1)sl={x:10,y:14.0};
       c.qT+=dt;const at=walk(c,sl.x,sl.y,c.spd,dt);
-      if(at&&qi===0){c.face=-1;c.t+=dt;if(c.t>.3){const need=remaining(c.want.pz,c.got.pz);
+      if(at&&qi===0&&c.zh){c.face=-1;c.t+=dt;mineFix();const m=counter.mine;if(c.t>.3){const need=remaining(c.want.pz,c.got.pz);
+          const t=need.length?takeFrom(m.pz,need):null;
+          if(t){counter.pz.splice(counter.pz.lastIndexOf(t),1);c.got.pz.push(t);c.t=0;fly(t,10,8,.6,c.x,c.y,1.0);sfx('pick')}
+          else if(!need.length&&c.got.s<c.want.s&&m.s>0){m.s--;counter.s--;c.got.s++;c.t=0;fly('s',11,8,.6,c.x,c.y,1.0);sfx('pick')}
+          else if(!need.length){const xn=remaining(c.want.x||[],c.got.x||[]),k=takeFrom(m.ex,xn);if(k){counter.ex.splice(counter.ex.lastIndexOf(k),1);c.got.x.push(k);c.t=0;fly(k,11.5,8,.6,c.x,c.y,1.0);sfx('pick')}}}}
+      else if(at&&qi===0){c.face=-1;c.t+=dt;if(c.t>.3){const need=remaining(c.want.pz,c.got.pz);
           const t=need.length?takeFrom(counter.pz,need):null;
           if(t){c.got.pz.push(t);c.t=0;fly(t,10,8,.6,c.x,c.y,1.0);sfx('pick')}
           else if(need.length&&c.t>(counter.pz.length>=pzCap()?1.5:6)&&counter.pz.length){const wi=c.want.pz.lastIndexOf(need[0]);c.want.pz[wi]=counter.pz[counter.pz.length-1];floatText(c.x,c.y,2.3,'Ooh, that one!','#fff');c.t=0}
@@ -1766,7 +1773,8 @@ function render(){townBg();if(ctx.reset)ctx.reset();
     if(c.state==='queue'&&c.kind==='kid'&&c.qT<c.pat){const q=P(c.x,c.y,1.45);ctx.beginPath();ctx.arc(q[0]-16*SC,q[1],7*SC,-Math.PI/2,-Math.PI/2+(1-c.qT/c.pat)*6.283);ctx.strokeStyle='#ffc93c';ctx.lineWidth=3.5*SC;ctx.stroke();txt('⚡',q[0]-16*SC,q[1],Math.round(9*SC),'#ffc93c')}
     if(c.insp&&c.state==='queue'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('🔍',q[0]-16*SC,q[1]+Math.sin(T*3)*2*SC)}
     if(c.state==='queue'&&(c.group||c.tour||c.fan)){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText(c.group?'👨‍👩‍👧‍👦':c.tour?'📸':'⚽',q[0]-16*SC,q[1]+Math.sin(T*3)*2*SC);if(c.group)txt('×'+c.group,q[0]-16*SC,q[1]+12*SC,Math.round(10*SC),'#fff','#2b2118')}
-    if(c===queue[0]&&c.zh&&c.state==='queue'&&counter.pz.length>=5&&!design){const q=P(c.x,c.y,3.1);txt('👇',q[0],q[1]+Math.abs(Math.sin(T*5))*8*SC,Math.round(26*SC),'#fff')}
+    if(c.zh&&c.state==='queue'&&!design){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('🀄',q[0]+16*SC,q[1]+Math.sin(T*3)*2*SC)}
+    if(c===queue[0]&&c.zh&&c.state==='queue'&&!design&&Math.abs(c.x-SLOT(0).x)+Math.abs(c.y-SLOT(0).y)<.3){const q=P(c.x,c.y,.2);txt('🀄 Only you can serve me!',q[0],q[1]+16*SC,Math.round((BIG?13:16)*SC),'#fff','#c0392b');if(counter.pz.length>=pzCap()-1){const r=P(c.x,c.y,3.1);txt('👇',r[0],r[1]+Math.abs(Math.sin(T*5))*8*SC,Math.round(26*SC),'#fff')}}
     if(c.state==='queue'&&c.kind==='critic'){const q=P(c.x,c.y,1.45);ctx.font=Math.round(15*SC)+'px '+FONT;ctx.textAlign='center';ctx.fillText('📝',q[0]-16*SC,q[1])}
     if(c.heart>0){const q=P(c.x,c.y,2.0+(1.6-c.heart)*.5);ctx.globalAlpha=Math.min(1,c.heart);heart(q[0]-8*SC,q[1],SC*1.2);heart(q[0]+9*SC,q[1]-8*SC,SC*.9,'#ff8fb8');ctx.globalAlpha=1}
     if(c.state==='eat'){const q=P(c.x,c.y,1.9);ctx.beginPath();ctx.arc(q[0],q[1],9*SC,-Math.PI/2,-Math.PI/2+c.t/3.5*6.283);ctx.strokeStyle='#3fae5a';ctx.lineWidth=4*SC;ctx.stroke()}});
@@ -1938,6 +1946,7 @@ function zhBubble(x,y,items,k){
 let zhT=55,zhOn=false,zhKind='word',zhQ=null,zhCardSeen=false;
 function updateZh(dt){
   const front=customers.find(c=>c.zh&&c.state==='queue'&&queue.indexOf(c)>=0&&queue.indexOf(c)<4);$('zhSayBtn').classList.toggle('hide',!front||!ZH_OK||S.zh==='off');zhFront=front;
+  if(S.zh==='off')queue.forEach(c=>{c.zh=false});
   if(S.zh==='off'||!has('counter')||rush.on){if(zhOn&&S.zh==='off')setZh(false);return}
   if(zhOn){zhT-=dt;if(zhT<=0)setZh(false);else if(zhT<33.8&&canPop())openZh();return}
   if(mathOn)return;zhT-=dt;if(zhT<=0){zhKind=Math.random()<.65?'word':'count';zhT=35;setZh(true);sfx('serve')}}
@@ -2457,7 +2466,7 @@ const teamMood=()=>helpers.length?Math.round(helpers.reduce((a,h)=>a+(h.mood==nu
 function updateServer(dt,h){
   if(npcMove(h,dt))return;h.t+=dt;if(h.t<.2)return;h.t=0;h.why=null;
   const c=queue[0]&&queue[0].state==='queue'?queue[0]:null,cap=perk('superHelper')?5:3;
-  if(c&&c.zh){c.zhW=(c.zhW||0)+.2;if(c.zhW>(counter.pz.length>=5?20:35)){c.zh=false;floatText(c.x,c.y,2.6,'🛎️ I can help!','#fff')}else h.why='zh'}
+  if(c&&c.zh)h.why='zh';
   const tgt=c&&!c.zh?c:null;
   const needP=tgt?remaining(remaining(tgt.want.pz,tgt.got.pz),counter.pz):[],needS=tgt?Math.max(0,tgt.want.s-tgt.got.s-counter.s):0,lack=remaining(needP,h.pz);
   if(h.state==='oven'){const o=h.obj;if(o.stock>0&&lack.length&&h.pz.length<cap){const t=ovenPick(o,lack);h.pz.push(t);fly(t,o.px,o.py-.6,1.2,h.x,h.y,1.1);return}h.state='idle'}
@@ -2538,7 +2547,7 @@ function confirmReset(step){
 }
 function resetAll(){const m=S.mute;S=clone(DEF);S.mute=m;resetRuntime();buildSolids();hudCache=''}
 function resetRuntime(){
-  piles=[];customers=[];queue=[];cars=[];flys=[];coins=[];hudCoins=[];floats=[];parts=[];mkTables();helpers=[];counter.pz=[];counter.s=0;counter.ex=[];pl.ex=[];for(const k in barStock){barStock[k]=0;barT[k]=0}MK.forEach(k=>{mStock[k]=0;mT[k]=0});crates.forEach(k=>{k.stock=CRATE_MAX;k.tm=0;k.prep=0});rush.on=rush.warned=false;bus=null;hintT=0;
+  piles=[];customers=[];queue=[];cars=[];flys=[];coins=[];hudCoins=[];floats=[];parts=[];mkTables();helpers=[];counter.pz=[];counter.s=0;counter.ex=[];counter.mine={pz:[],s:0,ex:[]};pl.ex=[];for(const k in barStock){barStock[k]=0;barT[k]=0}MK.forEach(k=>{mStock[k]=0;mT[k]=0});crates.forEach(k=>{k.stock=CRATE_MAX;k.tm=0;k.prep=0});rush.on=rush.warned=false;bus=null;hintT=0;
   ovens.forEach(o=>{o.stock=0;o.t=0});sodaM.stock=0;Object.assign(pl,{x:7.5,y:14.3,pz:[],s:0,path:[],goal:null});pet.x=6.8;pet.y=14.6;camX=pl.x;camY=pl.y;
   lastSlots=slotsNow();syncHelpers();if(S.pend>0){pile('counter',12.95,9.35).amt=Math.round(S.pend);if(!has('counter'))piles[0].x=8.5,piles[0].y=14.4;S.pend=0}
 }
